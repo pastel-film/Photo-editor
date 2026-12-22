@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#f4dbe8">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Gaegu:wght@400;700&family=Hahmlet:wght@400;500;600&family=Jua&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #faf6f9;
@@ -258,7 +261,7 @@
       <button class="btn" id="pickMultiBtn" type="button" style="justify-content:center;min-height:46px;">📷 사진 한 번에 고르기</button>
     </section>
   </main>
-  <footer>인생네컷 스튜디오 · v1.0.3 · 2026-12-22</footer>
+  <footer>인생네컷 스튜디오 · v1.0.4 · 2026-12-23</footer>
 </div>
 
 <input type="file" id="slotInput" accept="image/*" hidden>
@@ -408,6 +411,9 @@
     framePreview.style.color = t.text;
     previewTitle.style.fontFamily = `"${state.font}", "Pretendard", sans-serif`;
     previewDate.style.fontFamily = `"${state.font}", "Pretendard", sans-serif`;
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load(`600 18px "${state.font}"`).catch(() => {});
+    }
     previewTitle.textContent = state.caption;
     previewTitle.style.display = state.caption.trim() ? 'block' : 'none';
     previewDate.textContent = getTodayString();

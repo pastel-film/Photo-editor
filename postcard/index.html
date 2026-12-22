@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#f8e2da">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Gaegu:wght@400;700&family=Hahmlet:wght@400;500;600&family=Jua&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #f8f4ef;
@@ -202,7 +205,7 @@
       </div>
     </section>
   </main>
-  <footer>감성 필름 엽서 메이커 · v1.0.1 · 2026-12-22</footer>
+  <footer>감성 필름 엽서 메이커 · v1.0.2 · 2026-12-23</footer>
 </div>
 
 <input type="file" id="fileInput" accept="image/*" hidden>
@@ -468,6 +471,9 @@
     e.currentTarget.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     render();
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load(`500 32px "${state.font}"`).then(() => render()).catch(() => {});
+    }
   });
   document.getElementById('msgInput').addEventListener('input', (e) => { state.msg = e.target.value; render(); });
   document.getElementById('stampInput').addEventListener('input', (e) => { state.stamp = e.target.value; render(); });
@@ -492,6 +498,9 @@
   });
 
   render();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => render()).catch(() => {});
+  }
 })();
 </script>
 <script>
