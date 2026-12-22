@@ -1,33 +1,21 @@
-const CACHE_NAME = 'fourcut-v5';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
+const CACHE_NAME = 'fourcut-v6';
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
-  );
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k.startsWith('fourcut-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+      Promise.all(keys.filter((k) => k.startsWith('fourcut-')).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-// Network-first so iPhone Home Screen always gets the latest version!
+// Safe pass-through: never break iOS Safari navigation or cross-origin font requests
 self.addEventListener('fetch', (e) => {
-  e.respondWith(
-    fetch(e.request, { cache: 'no-store' })
-      .then((res) => {
-        if (res && res.status === 200 && e.request.method === 'GET') {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request))
-  );
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (e.request.mode === 'navigate') return;
 });
