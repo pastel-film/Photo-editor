@@ -264,7 +264,7 @@
       <button class="btn" id="pickMultiBtn" type="button" style="justify-content:center;min-height:46px;">📷 사진 한 번에 고르기</button>
     </section>
   </main>
-  <footer>인생네컷 스튜디오 · v1.0.6 · 2026-12-23</footer>
+  <footer>인생네컷 스튜디오 · v1.0.7 · 2026-12-23</footer>
 </div>
 
 <input type="file" id="slotInput" accept="image/*" hidden>
@@ -410,13 +410,16 @@
       framePreview.style.background = `linear-gradient(160deg, ${t.grad[0]}, ${t.grad[1]})`;
     } else if (t.pattern === 'aurora') {
       framePreview.style.background = [
-        'radial-gradient(circle at 18% 12%, rgba(255,255,255,0.9) 1px, transparent 2px)',
-        'radial-gradient(circle at 76% 18%, rgba(255,255,255,0.85) 1px, transparent 2px)',
-        'radial-gradient(circle at 42% 84%, rgba(255,255,255,0.8) 1px, transparent 2px)',
-        'radial-gradient(ellipse 95% 42% at 22% 22%, rgba(77,232,184,0.62), transparent 65%)',
-        'radial-gradient(ellipse 90% 45% at 78% 48%, rgba(157,109,255,0.52), transparent 68%)',
-        'radial-gradient(ellipse 95% 40% at 38% 76%, rgba(82,209,242,0.50), transparent 66%)',
-        'linear-gradient(180deg, #091324 0%, #0f2036 55%, #162947 100%)'
+        'radial-gradient(circle at 12% 10%, rgba(255,255,255,0.95) 1px, transparent 2px)',
+        'radial-gradient(circle at 88% 16%, rgba(255,255,255,0.9) 1px, transparent 2px)',
+        'radial-gradient(circle at 8% 82%, rgba(255,255,255,0.9) 1px, transparent 2px)',
+        'radial-gradient(circle at 86% 90%, rgba(255,255,255,0.9) 1px, transparent 2px)',
+        'radial-gradient(ellipse 68% 16% at 50% 0%, rgba(77,232,184,0.90), transparent 72%)',
+        'radial-gradient(ellipse 28% 58% at 0% 34%, rgba(62,216,245,0.82), transparent 72%)',
+        'radial-gradient(ellipse 28% 60% at 100% 58%, rgba(162,110,255,0.82), transparent 72%)',
+        'radial-gradient(ellipse 75% 22% at 24% 100%, rgba(77,232,184,0.88), transparent 72%)',
+        'radial-gradient(ellipse 70% 22% at 82% 98%, rgba(157,109,255,0.84), transparent 72%)',
+        'linear-gradient(180deg, #071324 0%, #0a182e 50%, #0d1e38 100%)'
       ].join(', ');
     } else if (t.pattern === 'starry') {
       const starSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
@@ -715,9 +718,9 @@
       ctx.fillRect(0, 0, cw, ch);
     } else if (state.theme.pattern === 'aurora') {
       const bg = ctx.createLinearGradient(0, 0, 0, ch);
-      bg.addColorStop(0, '#091324');
-      bg.addColorStop(0.55, '#0f2036');
-      bg.addColorStop(1, '#162947');
+      bg.addColorStop(0, '#071324');
+      bg.addColorStop(0.5, '#0a182e');
+      bg.addColorStop(1, '#0d1e38');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, cw, ch);
       const glow = (gx, gy, rx, ry, col) => {
@@ -731,16 +734,25 @@
         ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       };
-      glow(cw * 0.22, ch * 0.18, cw * 0.72, ch * 0.28, 'rgba(77,232,184,0.58)');
-      glow(cw * 0.78, ch * 0.46, cw * 0.68, ch * 0.30, 'rgba(157,109,255,0.48)');
-      glow(cw * 0.36, ch * 0.78, cw * 0.75, ch * 0.28, 'rgba(82,209,242,0.48)');
-      glow(cw * 0.72, ch * 0.90, cw * 0.55, ch * 0.22, 'rgba(102,238,195,0.34)');
-      // Soft twinkling stars over aurora
+      // Concentrate aurora vividly along top, side borders, and bottom caption area
+      glow(cw * 0.50, ch * 0.01, cw * 0.65, ch * 0.14, 'rgba(77,232,184,0.88)');
+      glow(cw * 0.00, ch * 0.30, cw * 0.24, ch * 0.42, 'rgba(62,216,245,0.82)');
+      glow(cw * 1.00, ch * 0.56, cw * 0.24, ch * 0.44, 'rgba(162,110,255,0.82)');
+      glow(cw * 0.00, ch * 0.78, cw * 0.22, ch * 0.26, 'rgba(110,235,198,0.68)');
+      glow(cw * 0.24, ch * 0.99, cw * 0.62, ch * 0.18, 'rgba(77,232,184,0.86)');
+      glow(cw * 0.80, ch * 0.98, cw * 0.58, ch * 0.18, 'rgba(157,109,255,0.84)');
+      // Soft twinkling stars concentrated near borders
       let seed = 42;
       const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-      for (let i = 0; i < 65; i++) {
-        const sx = rand() * cw, sy = rand() * ch, sr = 1 + rand() * 2.4;
-        ctx.fillStyle = `rgba(255,255,255,${0.4 + rand() * 0.55})`;
+      for (let i = 0; i < 80; i++) {
+        const edge = i % 4;
+        let sx, sy;
+        if (edge === 0) { sx = rand() * cw; sy = rand() * ch * 0.08; }
+        else if (edge === 1) { sx = rand() * cw * 0.09; sy = rand() * ch; }
+        else if (edge === 2) { sx = cw - rand() * cw * 0.09; sy = rand() * ch; }
+        else { sx = rand() * cw; sy = ch - rand() * ch * 0.14; }
+        const sr = 1.2 + rand() * 2.5;
+        ctx.fillStyle = `rgba(255,255,255,${0.55 + rand() * 0.42})`;
         ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
       }
     } else if (state.theme.pattern === 'starry') {
