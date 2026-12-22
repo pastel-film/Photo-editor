@@ -258,7 +258,7 @@
       <button class="btn" id="pickMultiBtn" type="button" style="justify-content:center;min-height:46px;">📷 사진 한 번에 고르기</button>
     </section>
   </main>
-  <footer>인생네컷 스튜디오 · v1.0.2 · 2026-12-22</footer>
+  <footer>인생네컷 스튜디오 · v1.0.3 · 2026-12-22</footer>
 </div>
 
 <input type="file" id="slotInput" accept="image/*" hidden>
@@ -317,6 +317,11 @@
     { id: 'bunny', name: '토끼 친구들', bg: '#fce4ee', text: '#6e4559', swatch: `${makeCharPatternUrl('bunny', '#fce4ee')} center/40px 40px`, pattern: 'bunny' },
     { id: 'cat', name: '고양이 구름', bg: '#dceeff', text: '#354f69', swatch: `${makeCharPatternUrl('cat', '#dceeff')} center/40px 40px`, pattern: 'cat' },
     { id: 'bear', name: '곰돌이 크림', bg: '#f7ecdf', text: '#5c4433', swatch: `${makeCharPatternUrl('bear', '#f7ecdf')} center/40px 40px`, pattern: 'bear' },
+    { id: 'grad-cotton', name: '코튼 캔디', bg: '#ffd6e8', text: '#4a435c', swatch: 'linear-gradient(160deg,#ffd6e8,#cbe5ff)', pattern: 'gradient', grad: ['#ffd6e8', '#cbe5ff'] },
+    { id: 'grad-sunset', name: '핑크 노을', bg: '#ffe2c8', text: '#5c3c46', swatch: 'linear-gradient(160deg,#ffe2c8,#f9b8cf)', pattern: 'gradient', grad: ['#ffe2c8', '#f9b8cf'] },
+    { id: 'grad-lavender', name: '라벤더 스카이', bg: '#e2d4fa', text: '#3f3d5e', swatch: 'linear-gradient(160deg,#e2d4fa,#c9e4ff)', pattern: 'gradient', grad: ['#e2d4fa', '#c9e4ff'] },
+    { id: 'grad-mint', name: '민트 레몬', bg: '#fff6cc', text: '#35544a', swatch: 'linear-gradient(160deg,#fff6cc,#c8f0e2)', pattern: 'gradient', grad: ['#fff6cc', '#c8f0e2'] },
+    { id: 'grad-night', name: '오션 밤하늘', bg: '#1b2342', text: '#f4f6fc', swatch: 'linear-gradient(160deg,#1b2342,#4a5382)', pattern: 'gradient', grad: ['#1b2342', '#4a5382'] },
     { id: 'pink', name: '파스텔 핑크', bg: '#f8dbe6', text: '#5e3c4c', swatch: 'linear-gradient(135deg,#fce6ef,#f2c3d6)', pattern: null },
     { id: 'sky', name: '하늘 블루', bg: '#d7ebfb', text: '#2f4c63', swatch: 'linear-gradient(135deg,#e6f3fd,#bcdcf7)', pattern: null },
     { id: 'lavender', name: '라벤더', bg: '#e6ddf8', text: '#473c63', swatch: 'linear-gradient(135deg,#efe9fb,#d4c4f4)', pattern: null },
@@ -393,6 +398,8 @@
     const t = state.theme;
     if (t.pattern === 'check-pink') {
       framePreview.style.background = 'repeating-conic-gradient(#f5c7da 0 25%, #fff5f9 0 50%) 0 0 / 28px 28px';
+    } else if (t.pattern === 'gradient' && t.grad) {
+      framePreview.style.background = `linear-gradient(160deg, ${t.grad[0]}, ${t.grad[1]})`;
     } else if (t.pattern === 'bunny' || t.pattern === 'cat' || t.pattern === 'bear') {
       framePreview.style.background = `${makeCharPatternUrl(t.pattern, t.bg)} 0 0 / 46px 46px`;
     } else {
@@ -659,6 +666,12 @@
           drawMiniChar(state.theme.pattern, x, y, 2.1);
         }
       }
+    } else if (state.theme.pattern === 'gradient' && state.theme.grad) {
+      const gr = ctx.createLinearGradient(0, 0, cw * 0.4, ch);
+      gr.addColorStop(0, state.theme.grad[0]);
+      gr.addColorStop(1, state.theme.grad[1]);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, cw, ch);
     } else {
       ctx.fillStyle = state.theme.bg;
       ctx.fillRect(0, 0, cw, ch);
