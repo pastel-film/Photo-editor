@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>인생네컷 스튜디오</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="인생네컷">
+<meta name="theme-color" content="#f4dbe8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #faf6f9;
+    --surface: #ffffff;
+    --surface-2: #f4edf2;
+    --border: rgba(45, 32, 48, 0.1);
+    --text: #251d29;
+    --text-muted: #7a6c80;
+    --accent: #e87fa8;
+    --accent-soft: rgba(232, 127, 168, 0.15);
+    --accent-text: #ffffff;
+    --stage: #efe8ee;
+    --shadow: 0 12px 30px rgba(45, 32, 48, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151218;
+      --surface: #201b24;
+      --surface-2: #2b2431;
+      --border: rgba(255, 240, 250, 0.1);
+      --text: #f6eef5;
+      --text-muted: #a99bb0;
+      --accent: #f290b6;
+      --accent-soft: rgba(242, 144, 182, 0.18);
+      --accent-text: #1b1218;
+      --stage: #0f0c12;
+      --shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100dvh; overflow-x: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column;
+    min-height: 100dvh; max-width: 960px; margin: 0 auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { font-family: "Jua", "Pretendard", sans-serif; font-size: 18px; }
+  .top-actions { display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 13px; border-radius: 999px; cursor: pointer;
+    min-height: 38px; display: inline-flex; align-items: center; gap: 5px;
+    transition: transform 0.12s ease;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
+  .workspace { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  @media (min-width: 760px) {
+    .workspace { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; padding: 16px; align-items: start; }
+  }
+
+  .stage {
+    background: var(--stage); padding: 18px 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; min-height: 300px;
+  }
+  @media (min-width: 760px) {
+    .stage { border-radius: 20px; border: 1px solid var(--border); min-height: 520px; }
+  }
+  .stage-hint { font-size: 12px; color: var(--text-muted); text-align: center; }
+
+  /* Interactive strip preview */
+  .frame-preview {
+    padding: 14px 12px 18px;
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 8px;
+    width: min(100%, 270px);
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .frame-preview.grid-2x2 { width: min(100%, 310px); }
+  .frame-grid { display: grid; gap: 8px; }
+  .frame-grid.cols-1 { grid-template-columns: 1fr; }
+  .frame-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+
+  .slot {
+    position: relative; aspect-ratio: 4 / 3;
+    background: rgba(128, 128, 128, 0.14);
+    border-radius: 4px; overflow: hidden; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(120, 110, 125, 0.85);
+    font-size: 12px; font-weight: 600;
+    border: 1px dashed rgba(128, 128, 128, 0.35);
+    transition: transform 0.12s ease;
+  }
+  .frame-preview.strip-narrow .slot { aspect-ratio: 3 / 2.2; }
+  .slot:active { transform: scale(0.98); }
+  .slot.filled { border: none; }
+  .slot img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: filter 0.15s ease;
+  }
+  .slot-badge {
+    position: absolute; top: 5px; left: 5px;
+    background: rgba(20, 16, 24, 0.55); color: #fff;
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+    backdrop-filter: blur(4px); pointer-events: none;
+  }
+  .frame-caption {
+    text-align: center; padding-top: 4px;
+    display: flex; flex-direction: column; gap: 2px;
+    line-height: 1.25; word-break: keep-all;
+  }
+  .frame-title-text { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
+  .frame-date-text { font-size: 10px; opacity: 0.72; letter-spacing: 0.12em; }
+
+  /* Controls */
+  .controls {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 16px; display: flex; flex-direction: column; gap: 16px; min-width: 0;
+  }
+  @media (min-width: 760px) {
+    .controls { border: 1px solid var(--border); border-radius: 20px; }
+  }
+  .group { display: flex; flex-direction: column; gap: 8px; }
+  .label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 12px; border-radius: 999px; cursor: pointer; min-height: 40px;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .pill:active { transform: scale(0.96); }
+  .pill.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
+  .swatch-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 4px; min-width: 0; }
+  .swatch {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px;
+    border: 2px solid transparent; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .swatch:active { transform: scale(0.94); }
+  .swatch.active { border-color: var(--accent); transform: scale(1.06); }
+
+  .text-input {
+    width: 100%; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-family: inherit; font-size: 14px;
+    padding: 10px 12px; border-radius: 12px; outline: none; min-height: 44px;
+  }
+  .text-input:focus { border-color: var(--accent); }
+
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer; user-select: none;
+  }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(30, 22, 34, 0.9); color: #fff;
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 50; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer {
+    text-align: center; font-size: 11px; color: var(--text-muted);
+    padding: 10px 0 4px; opacity: 0.75;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">🎞️ 인생네컷 스튜디오</div>
+    <div class="top-actions">
+      <button class="btn" id="clearBtn" type="button">초기화</button>
+      <button class="btn btn-primary" id="saveBtn" type="button">저장</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage">
+      <div class="frame-preview strip-narrow" id="framePreview">
+        <div class="frame-grid cols-1" id="frameGrid"></div>
+        <div class="frame-caption" id="frameCaption">
+          <div class="frame-title-text" id="previewTitle">오늘의 네컷</div>
+          <div class="frame-date-text" id="previewDate"></div>
+        </div>
+      </div>
+      <div class="stage-hint">각 칸을 눌러 사진을 넣어보세요! (여러 장 한 번에 선택도 가능해요)</div>
+    </section>
+
+    <section class="controls">
+      <div class="group">
+        <div class="label">레이아웃</div>
+        <div class="pill-row" id="layoutRow">
+          <button class="pill active" data-layout="1x4" type="button">세로 4컷</button>
+          <button class="pill" data-layout="2x2" type="button">2×2 네컷</button>
+          <button class="pill" data-layout="1x3" type="button">세로 3컷</button>
+          <button class="pill" data-layout="1x2" type="button">세로 2컷</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="label">프레임 색감</div>
+        <div class="swatch-row" id="themeRow"></div>
+      </div>
+
+      <div class="group">
+        <div class="label">사진 필터</div>
+        <div class="pill-row" id="filterRow">
+          <button class="pill active" data-filter="none" type="button">원본</button>
+          <button class="pill" data-filter="pastel" type="button">파스텔</button>
+          <button class="pill" data-filter="film" type="button">필름 감성</button>
+          <button class="pill" data-filter="mono" type="button">흑백 무드</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="row-between">
+          <span class="label">하단 문구 & 날짜</span>
+          <label class="toggle"><input type="checkbox" id="showDate" checked>날짜 표시</label>
+        </div>
+        <input class="text-input" id="captionInput" type="text" maxlength="28" value="오늘의 네컷" placeholder="예: 우리들의 겨울, 2026.12">
+      </div>
+
+      <div class="group">
+        <div class="label">글씨체</div>
+        <div class="pill-row" id="fontRow">
+          <button class="pill active" data-font="Jua" type="button">몽글몽글</button>
+          <button class="pill" data-font="Gaegu" type="button">손글씨</button>
+          <button class="pill" data-font="Hahmlet" type="button">감성 명조</button>
+          <button class="pill" data-font="Bodoni Moda" type="button">클래식</button>
+          <button class="pill" data-font="Pretendard" type="button">깔끔</button>
+        </div>
+      </div>
+
+      <button class="btn" id="pickMultiBtn" type="button" style="justify-content:center;min-height:46px;">📷 사진 한 번에 고르기</button>
+    </section>
+  </main>
+  <footer>인생네컷 스튜디오 · v1.0.1 · 2026-12-22</footer>
+</div>
+
+<input type="file" id="slotInput" accept="image/*" hidden>
+<input type="file" id="multiInput" accept="image/*" multiple hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const THEMES = [
+    { id: 'pink', name: '파스텔 핑크', bg: '#f8dbe6', text: '#5e3c4c', swatch: 'linear-gradient(135deg,#fce6ef,#f2c3d6)', pattern: null },
+    { id: 'sky', name: '하늘 블루', bg: '#d7ebfb', text: '#2f4c63', swatch: 'linear-gradient(135deg,#e6f3fd,#bcdcf7)', pattern: null },
+    { id: 'lavender', name: '라벤더', bg: '#e6ddf8', text: '#473c63', swatch: 'linear-gradient(135deg,#efe9fb,#d4c4f4)', pattern: null },
+    { id: 'cream', name: '크림 베이지', bg: '#f5ede2', text: '#574636', swatch: 'linear-gradient(135deg,#faf4ec,#ead8c3)', pattern: null },
+    { id: 'white', name: '화이트', bg: '#ffffff', text: '#2c2630', swatch: '#ffffff', pattern: null },
+    { id: 'check-pink', name: '핑크 체크', bg: '#fce8f0', text: '#63384b', swatch: 'repeating-conic-gradient(#f5c7da 0 25%,#fff4f8 0 50%) 0/16px 16px', pattern: 'check-pink' },
+    { id: 'mint', name: '민트', bg: '#d9f2e9', text: '#2d5247', swatch: 'linear-gradient(135deg,#e8f8f2,#bce7d8)', pattern: null },
+    { id: 'dark', name: '다크 필름', bg: '#1e1c21', text: '#f2ecee', swatch: 'linear-gradient(135deg,#33303a,#151419)', pattern: null }
+  ];
+
+  const FILTERS = {
+    none: { css: 'none' },
+    pastel: { css: 'brightness(1.06) contrast(0.92) saturate(1.08)' },
+    film: { css: 'brightness(1.03) contrast(1.08) saturate(0.88) sepia(0.18)' },
+    mono: { css: 'grayscale(1) contrast(1.14) brightness(1.03)' }
+  };
+
+  const state = {
+    layout: '1x4',
+    theme: THEMES[0],
+    filter: 'none',
+    font: 'Jua',
+    caption: '오늘의 네컷',
+    showDate: true,
+    photos: [null, null, null, null],
+    activeSlot: 0
+  };
+
+  const framePreview = document.getElementById('framePreview');
+  const frameGrid = document.getElementById('frameGrid');
+  const previewTitle = document.getElementById('previewTitle');
+  const previewDate = document.getElementById('previewDate');
+  const captionInput = document.getElementById('captionInput');
+  const showDateEl = document.getElementById('showDate');
+  const themeRow = document.getElementById('themeRow');
+  const slotInput = document.getElementById('slotInput');
+  const multiInput = document.getElementById('multiInput');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function getSlotCount() {
+    if (state.layout === '1x2') return 2;
+    if (state.layout === '1x3') return 3;
+    return 4;
+  }
+
+  function getTodayString() {
+    const d = new Date();
+    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  // Build theme swatches
+  THEMES.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch' + (t.id === state.theme.id ? ' active' : '');
+    btn.type = 'button';
+    btn.title = t.name;
+    btn.style.background = t.swatch;
+    btn.addEventListener('click', () => {
+      state.theme = t;
+      themeRow.querySelectorAll('.swatch').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      applyFrameStyle();
+    });
+    themeRow.appendChild(btn);
+  });
+
+  function applyFrameStyle() {
+    const t = state.theme;
+    if (t.pattern === 'check-pink') {
+      framePreview.style.background = 'repeating-conic-gradient(#f5c7da 0 25%, #fff5f9 0 50%) 0 0 / 28px 28px';
+    } else {
+      framePreview.style.background = t.bg;
+    }
+    framePreview.style.color = t.text;
+    previewTitle.style.fontFamily = `"${state.font}", "Pretendard", sans-serif`;
+    previewDate.style.fontFamily = `"${state.font}", "Pretendard", sans-serif`;
+    previewTitle.textContent = state.caption;
+    previewTitle.style.display = state.caption.trim() ? 'block' : 'none';
+    previewDate.textContent = getTodayString();
+    previewDate.style.display = state.showDate ? 'block' : 'none';
+  }
+
+  function renderGrid() {
+    const count = getSlotCount();
+    const is2x2 = state.layout === '2x2';
+    framePreview.classList.toggle('grid-2x2', is2x2);
+    framePreview.classList.toggle('strip-narrow', !is2x2);
+    frameGrid.className = 'frame-grid ' + (is2x2 ? 'cols-2' : 'cols-1');
+    frameGrid.innerHTML = '';
+
+    for (let i = 0; i < count; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot' + (state.photos[i] ? ' filled' : '');
+      if (state.photos[i]) {
+        const img = document.createElement('img');
+        img.src = state.photos[i].url;
+        img.style.filter = FILTERS[state.filter].css;
+        slot.appendChild(img);
+        const badge = document.createElement('span');
+        badge.className = 'slot-badge';
+        badge.textContent = i + 1;
+        slot.appendChild(badge);
+      } else {
+        slot.textContent = `+ ${i + 1}컷`;
+      }
+      slot.addEventListener('click', () => {
+        state.activeSlot = i;
+        slotInput.value = '';
+        slotInput.click();
+      });
+      frameGrid.appendChild(slot);
+    }
+    applyFrameStyle();
+  }
+
+  function loadFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve({ url: reader.result, img });
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  slotInput.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const loaded = await loadFile(file);
+    state.photos[state.activeSlot] = loaded;
+    renderGrid();
+  });
+
+  document.getElementById('pickMultiBtn').addEventListener('click', () => {
+    multiInput.value = '';
+    multiInput.click();
+  });
+
+  multiInput.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, getSlotCount());
+    if (!files.length) return;
+    for (let i = 0; i < files.length; i++) {
+      state.photos[i] = await loadFile(files[i]);
+    }
+    renderGrid();
+    showToast(`${files.length}장 넣었어요!`);
+  });
+
+  document.getElementById('layoutRow').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.layout = btn.dataset.layout;
+    e.currentTarget.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderGrid();
+  });
+
+  document.getElementById('filterRow').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.filter = btn.dataset.filter;
+    e.currentTarget.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderGrid();
+  });
+
+  document.getElementById('fontRow').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.font = btn.dataset.font;
+    e.currentTarget.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    applyFrameStyle();
+  });
+
+  captionInput.addEventListener('input', () => {
+    state.caption = captionInput.value;
+    applyFrameStyle();
+  });
+  showDateEl.addEventListener('change', () => {
+    state.showDate = showDateEl.checked;
+    applyFrameStyle();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    state.photos = [null, null, null, null];
+    renderGrid();
+    showToast('사진을 비웠어요');
+  });
+
+  function applyPixelFilter(ctx, x, y, w, h, filterId) {
+    if (filterId === 'none') return;
+    const imgData = ctx.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      if (filterId === 'mono') {
+        let gray = 0.299 * r + 0.587 * g + 0.114 * b;
+        gray = (gray - 128) * 1.15 + 132;
+        r = g = b = gray;
+      } else if (filterId === 'film') {
+        r = (r - 128) * 1.08 + 136;
+        g = (g - 128) * 1.06 + 131;
+        b = (b - 128) * 1.02 + 120;
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l + (r - l) * 0.88 + 7;
+        g = l + (g - l) * 0.88 + 3;
+        b = l + (b - l) * 0.88 - 7;
+      } else if (filterId === 'pastel') {
+        r = (r - 128) * 0.92 + 142;
+        g = (g - 128) * 0.92 + 140;
+        b = (b - 128) * 0.94 + 146;
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l + (r - l) * 1.08;
+        g = l + (g - l) * 1.08;
+        b = l + (b - l) * 1.08;
+      }
+      d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+      d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+      d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+    ctx.putImageData(imgData, Math.round(x), Math.round(y));
+  }
+
+  function drawCoverImage(ctx, img, x, y, w, h) {
+    const ir = img.width / img.height;
+    const br = w / h;
+    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (ir > br) {
+      sw = img.height * br;
+      sx = (img.width - sw) / 2;
+    } else {
+      sh = img.width / br;
+      sy = (img.height - sh) / 2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const count = getSlotCount();
+    const is2x2 = state.layout === '2x2';
+    const cols = is2x2 ? 2 : 1;
+    const rows = is2x2 ? 2 : count;
+
+    const slotW = is2x2 ? 720 : 860;
+    const slotH = is2x2 ? 540 : 630;
+    const padX = is2x2 ? 48 : 56;
+    const padTop = 56;
+    const gap = 32;
+    const footH = (state.caption.trim() || state.showDate) ? 145 : 64;
+
+    const cw = padX * 2 + cols * slotW + (cols - 1) * gap;
+    const ch = padTop + rows * slotH + (rows - 1) * gap + footH;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+
+    // Frame background
+    if (state.theme.pattern === 'check-pink') {
+      const tile = 52;
+      for (let y = 0; y < ch; y += tile) {
+        for (let x = 0; x < cw; x += tile) {
+          const even = ((x / tile) + (y / tile)) % 2 === 0;
+          ctx.fillStyle = even ? '#f5c7da' : '#fff5f9';
+          ctx.fillRect(x, y, tile, tile);
+        }
+      }
+    } else {
+      ctx.fillStyle = state.theme.bg;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+
+    // Draw each cut
+    for (let i = 0; i < count; i++) {
+      const col = is2x2 ? (i % 2) : 0;
+      const row = is2x2 ? Math.floor(i / 2) : i;
+      const x = padX + col * (slotW + gap);
+      const y = padTop + row * (slotH + gap);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, slotW, slotH, 12);
+      ctx.clip();
+
+      const photo = state.photos[i];
+      if (photo && photo.img) {
+        drawCoverImage(ctx, photo.img, x, y, slotW, slotH);
+        applyPixelFilter(ctx, x, y, slotW, slotH, state.filter);
+      } else {
+        ctx.fillStyle = 'rgba(130, 120, 135, 0.16)';
+        ctx.fillRect(x, y, slotW, slotH);
+      }
+      ctx.restore();
+    }
+
+    // Footer text
+    ctx.fillStyle = state.theme.text;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const baseFootY = padTop + rows * slotH + (rows - 1) * gap;
+    const fontFamily = `"${state.font}", "Pretendard", sans-serif`;
+
+    if (state.caption.trim() && state.showDate) {
+      ctx.font = `600 44px ${fontFamily}`;
+      ctx.fillText(state.caption, cw / 2, baseFootY + 56);
+      ctx.globalAlpha = 0.7;
+      ctx.font = `500 26px ${fontFamily}`;
+      ctx.fillText(getTodayString(), cw / 2, baseFootY + 104);
+      ctx.globalAlpha = 1;
+    } else if (state.caption.trim()) {
+      ctx.font = `600 46px ${fontFamily}`;
+      ctx.fillText(state.caption, cw / 2, baseFootY + footH / 2);
+    } else if (state.showDate) {
+      ctx.globalAlpha = 0.75;
+      ctx.font = `500 28px ${fontFamily}`;
+      ctx.fillText(getTodayString(), cw / 2, baseFootY + footH / 2);
+      ctx.globalAlpha = 1;
+    }
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fourcut-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('고화질 네컷 저장했어요!');
+    }, 'image/png');
+  });
+
+  renderGrid();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
