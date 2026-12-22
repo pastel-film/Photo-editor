@@ -1,21 +1,38 @@
-const CACHE_NAME = 'fourcut-v10';
+const CACHE_NAME = 'fourcut-v11';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
-self.addEventListener('install', () => {
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {})
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k.startsWith('fourcut-')).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('fourcut-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Safe pass-through: never break iOS Safari navigation or cross-origin font requests
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
+  let url;
+  try { url = new URL(e.request.url); } catch (_) { return; }
+  // Never intercept cross-origin requests (e.g. Google Fonts)
   if (url.origin !== self.location.origin) return;
-  if (e.request.mode === 'navigate') return;
+
+  // Network-first when online; safe offline fallback in airplane mode
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request).then((hit) => hit || caches.match('./index.html')))
+  );
 });
