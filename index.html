@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="사진 보정">
-<meta name="theme-color" content="#f6dce8">
+<meta name="theme-color" content="#ffdbe8">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -724,7 +724,7 @@
       </div>
     </section>
   </main>
-  <footer style="text-align:center;font-size:11px;color:var(--text-muted);padding:10px 0 6px;opacity:0.75;letter-spacing:0.02em;">사진 보정 스튜디오 · v1.0.0 · 2026-12-22</footer>
+  <footer style="text-align:center;font-size:11px;color:var(--text-muted);padding:10px 0 6px;opacity:0.75;letter-spacing:0.02em;">사진 보정 스튜디오 · v1.0.1 · 2026-12-23</footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -1849,17 +1849,34 @@
     renderWithFrame(out, outCtx, src, w, h);
     state.showingOriginal = prevOrig;
 
-    out.toBlob((blob) => {
+    out.toBlob(async (blob) => {
       if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `photo-studio-${Date.now()}.jpg`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast('사진 저장 시트를 열었어요!');
+      const fileName = `photo-studio-${Date.now()}.jpg`;
+      const fallbackDownload = () => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('사진 저장 시트를 열었어요!');
+      };
+
+      try {
+        if (typeof File !== 'undefined' && navigator.share) {
+          const file = new File([blob], fileName, { type: 'image/jpeg' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: '사진 보정 스튜디오' });
+            showToast('‘이미지 저장’을 누르면 사진첩에 저장돼요!');
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      fallbackDownload();
     }, 'image/jpeg', 0.94);
   });
 
