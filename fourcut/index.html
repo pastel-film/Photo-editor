@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Gaegu:wght@400;700&family=Hahmlet:wght@400;500;600&family=Jua&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -252,16 +253,18 @@
         <div class="pill-row" id="fontRow">
           <button class="pill active" data-font="Jua" type="button">몽글몽글</button>
           <button class="pill" data-font="Gaegu" type="button">손글씨</button>
+          <button class="pill" data-font="Nanum Brush Script" type="button">붓글씨</button>
           <button class="pill" data-font="Hahmlet" type="button">감성 명조</button>
-          <button class="pill" data-font="Bodoni Moda" type="button">클래식</button>
+          <button class="pill" data-font="Bodoni Moda" type="button">영문 클래식</button>
           <button class="pill" data-font="Pretendard" type="button">깔끔</button>
         </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">* 영문 클래식(Bodoni)은 영어·숫자에 적용돼요.</div>
       </div>
 
       <button class="btn" id="pickMultiBtn" type="button" style="justify-content:center;min-height:46px;">📷 사진 한 번에 고르기</button>
     </section>
   </main>
-  <footer>인생네컷 스튜디오 · v1.0.4 · 2026-12-23</footer>
+  <footer>인생네컷 스튜디오 · v1.0.5 · 2026-12-23</footer>
 </div>
 
 <input type="file" id="slotInput" accept="image/*" hidden>
@@ -409,10 +412,15 @@
       framePreview.style.background = t.bg;
     }
     framePreview.style.color = t.text;
+    const fWeight = (state.font === 'Jua' || state.font === 'Gaegu' || state.font === 'Nanum Brush Script') ? '400' : '600';
+    const fSize = state.font === 'Nanum Brush Script' ? '22px' : state.font === 'Gaegu' ? '18px' : '15px';
     previewTitle.style.fontFamily = `"${state.font}", "Pretendard", sans-serif`;
+    previewTitle.style.fontWeight = fWeight;
+    previewTitle.style.fontSize = fSize;
     previewDate.style.fontFamily = `"${state.font}", "Pretendard", sans-serif`;
+    previewDate.style.fontWeight = '400';
     if (document.fonts && document.fonts.load) {
-      document.fonts.load(`600 18px "${state.font}"`).catch(() => {});
+      document.fonts.load(`${fWeight} 18px "${state.font}"`).catch(() => {});
     }
     previewTitle.textContent = state.caption;
     previewTitle.style.display = state.caption.trim() ? 'block' : 'none';
@@ -714,7 +722,9 @@
     const fontFamily = `"${state.font}", "Pretendard", sans-serif`;
 
     if (state.caption.trim() && state.showDate) {
-      ctx.font = `600 44px ${fontFamily}`;
+      const cfWeight = (state.font === 'Jua' || state.font === 'Gaegu' || state.font === 'Nanum Brush Script') ? '400' : '600';
+      const cfSize = state.font === 'Nanum Brush Script' ? 62 : state.font === 'Gaegu' ? 54 : 44;
+      ctx.font = `${cfWeight} ${cfSize}px ${fontFamily}`;
       ctx.fillText(state.caption, cw / 2, baseFootY + 56);
       ctx.globalAlpha = 0.7;
       ctx.font = `500 26px ${fontFamily}`;
