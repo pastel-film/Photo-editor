@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>감성 필름 엽서</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="필름 엽서">
+<meta name="theme-color" content="#f8e2da">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #f8f4ef;
+    --surface: #ffffff;
+    --surface-2: #f1ebe3;
+    --border: rgba(65, 48, 34, 0.12);
+    --text: #2c231c;
+    --text-muted: #7d6e60;
+    --accent: #c97d63;
+    --accent-text: #ffffff;
+    --stage: #ece4da;
+    --shadow: 0 12px 30px rgba(48, 36, 24, 0.14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171412;
+      --surface: #221d1a;
+      --surface-2: #2d2622;
+      --border: rgba(255, 240, 224, 0.1);
+      --text: #f3ece5;
+      --text-muted: #a99b8f;
+      --accent: #dd9076;
+      --accent-text: #1c130f;
+      --stage: #100d0b;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100dvh; overflow-x: hidden;
+  }
+  .app {
+    display: flex; flex-direction: column;
+    min-height: 100dvh; max-width: 960px; margin: 0 auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { font-family: "Hahmlet", "Pretendard", serif; font-size: 17px; font-weight: 600; }
+  .top-actions { display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 13px; border-radius: 999px; cursor: pointer;
+    min-height: 38px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
+  .workspace { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  @media (min-width: 760px) {
+    .workspace { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; padding: 16px; align-items: start; }
+  }
+
+  .stage {
+    background: var(--stage); padding: 20px 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px;
+  }
+  @media (min-width: 760px) {
+    .stage { border-radius: 20px; border: 1px solid var(--border); min-height: 500px; }
+  }
+  canvas#preview {
+    max-width: 100%; max-height: 54dvh;
+    border-radius: 4px; box-shadow: var(--shadow); cursor: pointer; display: block;
+  }
+  .stage-hint { font-size: 12px; color: var(--text-muted); text-align: center; }
+
+  .controls {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 16px; display: flex; flex-direction: column; gap: 15px; min-width: 0;
+  }
+  @media (min-width: 760px) {
+    .controls { border: 1px solid var(--border); border-radius: 20px; }
+  }
+  .group { display: flex; flex-direction: column; gap: 8px; }
+  .label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 12px; border-radius: 999px; cursor: pointer; min-height: 40px;
+  }
+  .pill.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
+  .swatch-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 4px; min-width: 0; }
+  .swatch {
+    flex: 0 0 auto; width: 42px; height: 42px; border-radius: 14px;
+    border: 2px solid transparent; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .swatch.active { border-color: var(--accent); transform: scale(1.06); }
+
+  .text-input {
+    width: 100%; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-family: inherit; font-size: 14px;
+    padding: 10px 12px; border-radius: 12px; outline: none; min-height: 44px;
+  }
+  .text-input:focus { border-color: var(--accent); }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer; user-select: none;
+  }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(34, 26, 20, 0.9); color: #fff;
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 50; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer {
+    text-align: center; font-size: 11px; color: var(--text-muted);
+    padding: 10px 0 4px; opacity: 0.75;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">💌 감성 필름 엽서</div>
+    <div class="top-actions">
+      <button class="btn" id="pickBtn" type="button">사진</button>
+      <button class="btn btn-primary" id="saveBtn" type="button">저장</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage">
+      <canvas id="preview"></canvas>
+      <div class="stage-hint">엽서를 눌러 사진을 올려보세요! 우표·소인·문구까지 한 번에 저장돼요.</div>
+    </section>
+
+    <section class="controls">
+      <div class="group">
+        <div class="label">종이 색감</div>
+        <div class="swatch-row" id="paperRow"></div>
+      </div>
+
+      <div class="group">
+        <div class="label">사진 색감 필터</div>
+        <div class="pill-row" id="filterRow">
+          <button class="pill active" data-filter="kodak" type="button">코닥 웜</button>
+          <button class="pill" data-filter="pastel" type="button">파스텔</button>
+          <button class="pill" data-filter="mono" type="button">흑백 필름</button>
+          <button class="pill" data-filter="none" type="button">원본</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="label">짧은 문구</div>
+        <input class="text-input" id="msgInput" type="text" maxlength="36" value="오늘의 공기를 오래 기억하고 싶어서." placeholder="엽서에 남길 한 문장">
+      </div>
+
+      <div class="row-2">
+        <div class="group">
+          <div class="label">소인 문구</div>
+          <input class="text-input" id="stampInput" type="text" maxlength="12" value="OKINAWA" placeholder="예: OKINAWA">
+        </div>
+        <div class="group">
+          <div class="label">글씨체</div>
+          <div class="pill-row" id="fontRow" style="flex-wrap:wrap;">
+            <button class="pill active" data-font="Hahmlet" type="button" style="padding:7px 10px;font-size:12px;">명조</button>
+            <button class="pill" data-font="Gaegu" type="button" style="padding:7px 10px;font-size:12px;">손글씨</button>
+            <button class="pill" data-font="Jua" type="button" style="padding:7px 10px;font-size:12px;">몽글</button>
+            <button class="pill" data-font="Nanum Brush Script" type="button" style="padding:7px 10px;font-size:12px;">붓글씨</button>
+            <button class="pill" data-font="Bodoni Moda" type="button" style="padding:7px 10px;font-size:12px;">영문(Bodoni)</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);">* 영문(Bodoni)은 영어·숫자 문구에만 적용돼요.</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="pill-row" style="justify-content:space-between;align-items:center;">
+          <label class="toggle"><input type="checkbox" id="showStamp" checked>우표 & 소인 표시</label>
+          <label class="toggle"><input type="checkbox" id="verticalMode" checked>세로 엽서</label>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>감성 필름 엽서 메이커 · v1.0.1 · 2026-12-22</footer>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const PAPERS = [
+    { id: 'cream', bg: '#f8f2e8', ink: '#46372b', accent: '#b86f54', swatch: '#f8f2e8' },
+    { id: 'vintage', bg: '#eadcc6', ink: '#3e2d20', accent: '#96563b', swatch: '#eadcc6' },
+    { id: 'pink', bg: '#f8e6eb', ink: '#553742', accent: '#c97894', swatch: '#f8e6eb' },
+    { id: 'sky', bg: '#e4eef8', ink: '#2d3f54', accent: '#6289b5', swatch: '#e4eef8' },
+    { id: 'charcoal', bg: '#222024', ink: '#f0ebe4', accent: '#d8a68a', swatch: '#222024' }
+  ];
+
+  const FILTERS = {
+    none: 'none',
+    kodak: 'brightness(1.03) contrast(1.08) saturate(0.95) sepia(0.16)',
+    pastel: 'brightness(1.06) contrast(0.92) saturate(1.08)',
+    mono: 'grayscale(1) contrast(1.16) brightness(1.02)'
+  };
+
+  const state = {
+    img: null,
+    paper: PAPERS[0],
+    filter: 'kodak',
+    font: 'Hahmlet',
+    msg: '오늘의 공기를 오래 기억하고 싶어서.',
+    stamp: 'OKINAWA',
+    showStamp: true,
+    vertical: true
+  };
+
+  const canvas = document.getElementById('preview');
+  const fileInput = document.getElementById('fileInput');
+  const paperRow = document.getElementById('paperRow');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function getDateStr() {
+    const d = new Date();
+    return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  PAPERS.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch' + (p.id === state.paper.id ? ' active' : '');
+    btn.type = 'button';
+    btn.style.background = p.swatch;
+    btn.addEventListener('click', () => {
+      state.paper = p;
+      paperRow.querySelectorAll('.swatch').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+    paperRow.appendChild(btn);
+  });
+
+  function drawCover(c, img, x, y, w, h) {
+    const ir = img.width / img.height;
+    const br = w / h;
+    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+    if (ir > br) { sw = img.height * br; sx = (img.width - sw) / 2; }
+    else { sh = img.width / br; sy = (img.height - sh) / 2; }
+    c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function applyPixelFilter(c, x, y, w, h, filterId) {
+    if (filterId === 'none') return;
+    const imgData = c.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      if (filterId === 'mono') {
+        let gray = 0.299 * r + 0.587 * g + 0.114 * b;
+        gray = (gray - 128) * 1.18 + 132;
+        r = g = b = gray;
+      } else if (filterId === 'kodak') {
+        r = (r - 128) * 1.08 + 136;
+        g = (g - 128) * 1.06 + 131;
+        b = (b - 128) * 1.02 + 120;
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l + (r - l) * 0.92 + 6;
+        g = l + (g - l) * 0.92 + 3;
+        b = l + (b - l) * 0.92 - 6;
+      } else if (filterId === 'pastel') {
+        r = (r - 128) * 0.9 + 144;
+        g = (g - 128) * 0.9 + 142;
+        b = (b - 128) * 0.92 + 146;
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l + (r - l) * 1.08;
+        g = l + (g - l) * 1.08;
+        b = l + (b - l) * 1.08;
+      }
+      d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+      d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+      d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+    c.putImageData(imgData, Math.round(x), Math.round(y));
+  }
+
+  function drawPostcard(target, scale = 1) {
+    const w = (state.vertical ? 1080 : 1440) * scale;
+    const h = (state.vertical ? 1440 : 1020) * scale;
+    target.width = w; target.height = h;
+    const c = target.getContext('2d');
+
+    // Paper background
+    c.fillStyle = state.paper.bg;
+    c.fillRect(0, 0, w, h);
+
+    // Subtle paper grain
+    c.save();
+    c.fillStyle = state.paper.ink;
+    c.globalAlpha = 0.025;
+    for (let i = 0; i < 650; i++) {
+      const gx = ((i * 733) % 997) / 997 * w;
+      const gy = ((i * 389) % 991) / 991 * h;
+      c.fillRect(gx, gy, 2 * scale, 2 * scale);
+    }
+    c.restore();
+
+    const pad = (state.vertical ? 68 : 56) * scale;
+    const px = pad;
+    const py = pad;
+    const pw = state.vertical ? (w - pad * 2) : (w * 0.6);
+    const ph = state.vertical ? (h * 0.66) : (h - pad * 2);
+
+    // Photo area
+    c.save();
+    c.fillStyle = 'rgba(130,115,100,0.12)';
+    c.fillRect(px, py, pw, ph);
+    if (state.img) {
+      drawCover(c, state.img, px, py, pw, ph);
+      applyPixelFilter(c, px, py, pw, ph, state.filter);
+    } else {
+      c.fillStyle = state.paper.ink;
+      c.globalAlpha = 0.45;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = `500 ${32 * scale}px "Pretendard", sans-serif`;
+      c.fillText('눌러서 사진을 올려보세요', px + pw / 2, py + ph / 2);
+      c.globalAlpha = 1;
+    }
+    c.restore();
+
+    // Subtle inner border around photo
+    c.strokeStyle = state.paper.ink;
+    c.globalAlpha = 0.14;
+    c.lineWidth = 2 * scale;
+    c.strokeRect(px, py, pw, ph);
+    c.globalAlpha = 1;
+
+    // Text area coordinates
+    const tx = state.vertical ? pad : (px + pw + 56 * scale);
+    const ty = state.vertical ? (py + ph + 72 * scale) : (pad + 190 * scale);
+    const tw = state.vertical ? (w - pad * 2) : (w - tx - pad);
+
+    // Postage stamp & postmark
+    if (state.showStamp) {
+      const sx = w - pad - 108 * scale;
+      const sy = state.vertical ? (py + ph + 52 * scale) : pad;
+      const sw = 104 * scale;
+      const sh = 124 * scale;
+
+      c.save();
+      c.strokeStyle = state.paper.accent;
+      c.lineWidth = 3 * scale;
+      c.setLineDash([7 * scale, 5 * scale]);
+      c.strokeRect(sx, sy, sw, sh);
+      c.setLineDash([]);
+      c.globalAlpha = 0.85;
+      c.fillStyle = state.paper.accent;
+      c.textAlign = 'center';
+      c.font = `700 ${17 * scale}px "Pretendard", sans-serif`;
+      c.fillText('AIR MAIL', sx + sw / 2, sy + 36 * scale);
+      c.font = `600 ${15 * scale}px "Bodoni Moda", serif`;
+      c.fillText(getDateStr().slice(0, 7), sx + sw / 2, sy + 72 * scale);
+      c.font = `600 ${14 * scale}px "Pretendard", sans-serif`;
+      c.fillText('♥', sx + sw / 2, sy + 100 * scale);
+
+      // Circular postmark cancellation
+      const cx = sx - 16 * scale;
+      const cy = sy + sh * 0.56;
+      const r = 54 * scale;
+      c.strokeStyle = state.paper.ink;
+      c.globalAlpha = 0.42;
+      c.lineWidth = 2.5 * scale;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.arc(cx, cy, r * 0.78, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = state.paper.ink;
+      c.font = `700 ${13 * scale}px "Pretendard", sans-serif`;
+      c.fillText((state.stamp || 'MEMORY').toUpperCase(), cx, cy - 8 * scale);
+      c.font = `500 ${12 * scale}px "Pretendard", sans-serif`;
+      c.fillText(getDateStr(), cx, cy + 12 * scale);
+      c.restore();
+    }
+
+    // Message line
+    c.save();
+    c.fillStyle = state.paper.ink;
+    c.textAlign = 'left';
+    c.font = `500 ${(state.font === 'Gaegu' ? 40 : 32) * scale}px "${state.font}", "Pretendard", serif`;
+    const maxLineW = state.vertical ? (tw - (state.showStamp ? 210 * scale : 0)) : tw;
+    const words = (state.msg || '').split(' ');
+    let line = '';
+    let curY = ty + 30 * scale;
+    for (const word of words) {
+      const test = line ? line + ' ' + word : word;
+      if (c.measureText(test).width > maxLineW && line) {
+        c.fillText(line, tx, curY);
+        line = word;
+        curY += 50 * scale;
+      } else {
+        line = test;
+      }
+    }
+    if (line) c.fillText(line, tx, curY);
+
+    // Date footer
+    c.globalAlpha = 0.55;
+    c.font = `500 ${20 * scale}px "Bodoni Moda", "Hahmlet", serif`;
+    c.fillText(`${getDateStr()}   —   ${(state.stamp || 'MEMORY').toUpperCase()}`, tx, h - pad - 18 * scale);
+    c.restore();
+  }
+
+  function render() { drawPostcard(canvas, 0.55); }
+
+  function openPicker() { fileInput.value = ''; fileInput.click(); }
+  canvas.addEventListener('click', openPicker);
+  document.getElementById('pickBtn').addEventListener('click', openPicker);
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => { state.img = img; render(); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('filterRow').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.filter = btn.dataset.filter;
+    e.currentTarget.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+  document.getElementById('fontRow').addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    state.font = btn.dataset.font;
+    e.currentTarget.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+  document.getElementById('msgInput').addEventListener('input', (e) => { state.msg = e.target.value; render(); });
+  document.getElementById('stampInput').addEventListener('input', (e) => { state.stamp = e.target.value; render(); });
+  document.getElementById('showStamp').addEventListener('change', (e) => { state.showStamp = e.target.checked; render(); });
+  document.getElementById('verticalMode').addEventListener('change', (e) => { state.vertical = e.target.checked; render(); });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const out = document.createElement('canvas');
+    drawPostcard(out, 1);
+    out.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `postcard-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('고화질 엽서 저장했어요!');
+    }, 'image/png');
+  });
+
+  render();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
