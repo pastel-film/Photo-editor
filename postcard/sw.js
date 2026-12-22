@@ -1,4 +1,4 @@
-const CACHE_NAME = 'postcard-v5';
+const CACHE_NAME = 'postcard-v6';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

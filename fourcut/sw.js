@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fourcut-v9';
+const CACHE_NAME = 'fourcut-v10';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

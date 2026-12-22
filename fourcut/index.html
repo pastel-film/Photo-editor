@@ -264,7 +264,7 @@
       <button class="btn" id="pickMultiBtn" type="button" style="justify-content:center;min-height:46px;">📷 사진 한 번에 고르기</button>
     </section>
   </main>
-  <footer>인생네컷 스튜디오 · v1.0.7 · 2026-12-23</footer>
+  <footer>인생네컷 스튜디오 · v1.0.8 · 2026-12-23</footer>
 </div>
 
 <input type="file" id="slotInput" accept="image/*" hidden>
@@ -840,17 +840,33 @@
       ctx.globalAlpha = 1;
     }
 
-    canvas.toBlob((blob) => {
+    canvas.toBlob(async (blob) => {
       if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `fourcut-${Date.now()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('고화질 네컷 저장했어요!');
+      const fileName = `fourcut-${Date.now()}.png`;
+      const fallbackDownload = () => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('고화질 네컷 저장했어요!');
+      };
+      try {
+        if (typeof File !== 'undefined' && navigator.share) {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: '인생네컷 스튜디오' });
+            showToast('‘이미지 저장’을 누르면 사진첩에 저장돼요!');
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      fallbackDownload();
     }, 'image/png');
   });
 
