@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Gaegu:wght@400;700&family=Hahmlet:wght@400;500;600&family=Jua&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Bodoni+Moda:ital,opsz,wght@1,6..96,500;1,6..96,600&family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Jua&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #f8f4ef;
@@ -188,13 +188,15 @@
         <div class="group">
           <div class="label">글씨체</div>
           <div class="pill-row" id="fontRow" style="flex-wrap:wrap;">
-            <button class="pill active" data-font="Hahmlet" type="button" style="padding:7px 10px;font-size:12px;">명조</button>
-            <button class="pill" data-font="Gaegu" type="button" style="padding:7px 10px;font-size:12px;">손글씨</button>
-            <button class="pill" data-font="Jua" type="button" style="padding:7px 10px;font-size:12px;">몽글</button>
-            <button class="pill" data-font="Nanum Brush Script" type="button" style="padding:7px 10px;font-size:12px;">붓글씨</button>
-            <button class="pill" data-font="Bodoni Moda" type="button" style="padding:7px 10px;font-size:12px;">영문(Bodoni)</button>
+            <button class="pill active" data-font="Gowun Batang" type="button" style="padding:7px 10px;font-size:13px;font-family:'Gowun Batang',serif;">명조</button>
+            <button class="pill" data-font="Gaegu" type="button" style="padding:7px 10px;font-size:15px;font-family:'Gaegu',cursive;">손글씨</button>
+            <button class="pill" data-font="Jua" type="button" style="padding:7px 10px;font-size:13px;font-family:'Jua',sans-serif;">몽글</button>
+            <button class="pill" data-font="Nanum Brush Script" type="button" style="padding:7px 10px;font-size:16px;font-family:'Nanum Brush Script',cursive;">붓글씨</button>
+            <button class="pill" data-font="Black Han Sans" type="button" style="padding:7px 10px;font-size:13px;font-family:'Black Han Sans',sans-serif;">포스터</button>
+            <button class="pill" data-font="East Sea Dokdo" type="button" style="padding:7px 10px;font-size:17px;font-family:'East Sea Dokdo',cursive;">거친잉크</button>
+            <button class="pill" data-font="Bodoni Moda" type="button" style="padding:7px 10px;font-size:13px;font-family:'Bodoni Moda',serif;font-style:italic;">English</button>
           </div>
-          <div style="font-size:11px;color:var(--text-muted);">* 영문(Bodoni)은 영어·숫자 문구에만 적용돼요.</div>
+          <div style="font-size:11px;color:var(--text-muted);">* English(Bodoni)는 영어·숫자 문구에만 적용돼요.</div>
         </div>
       </div>
 
@@ -206,7 +208,7 @@
       </div>
     </section>
   </main>
-  <footer>감성 필름 엽서 메이커 · v1.0.4 · 2026-12-23</footer>
+  <footer>감성 필름 엽서 메이커 · v1.0.5 · 2026-12-23</footer>
 </div>
 
 <input type="file" id="fileInput" accept="image/*" hidden>
@@ -233,7 +235,7 @@
     img: null,
     paper: PAPERS[0],
     filter: 'kodak',
-    font: 'Hahmlet',
+    font: 'Gowun Batang',
     msg: '오늘의 공기를 오래 기억하고 싶어서.',
     stamp: 'OKINAWA',
     showStamp: true,
@@ -411,23 +413,31 @@
       c.restore();
     }
 
-    // Message line
+    // Message line — tuned size & weight per font for unmistakable contrast
     c.save();
     c.fillStyle = state.paper.ink;
     c.textAlign = 'left';
-    const msgWeight = (state.font === 'Jua' || state.font === 'Gaegu' || state.font === 'Nanum Brush Script') ? '400' : '500';
-    const msgSize = state.font === 'Nanum Brush Script' ? 46 : state.font === 'Gaegu' ? 40 : 32;
-    c.font = `${msgWeight} ${msgSize * scale}px "${state.font}", "Pretendard", serif`;
+    const fontMeta = {
+      'Gowun Batang':       { style: '',       weight: '400', size: 30, lineH: 48, fallback: 'serif' },
+      'Gaegu':              { style: '',       weight: '400', size: 42, lineH: 52, fallback: 'cursive' },
+      'Jua':                { style: '',       weight: '400', size: 34, lineH: 50, fallback: 'sans-serif' },
+      'Nanum Brush Script': { style: '',       weight: '400', size: 52, lineH: 58, fallback: 'cursive' },
+      'Black Han Sans':     { style: '',       weight: '400', size: 36, lineH: 50, fallback: 'sans-serif' },
+      'East Sea Dokdo':     { style: '',       weight: '400', size: 58, lineH: 60, fallback: 'cursive' },
+      'Bodoni Moda':        { style: 'italic', weight: '500', size: 36, lineH: 50, fallback: 'serif' }
+    };
+    const fm = fontMeta[state.font] || { style: '', weight: '400', size: 32, lineH: 50, fallback: 'serif' };
+    c.font = `${fm.style ? fm.style + ' ' : ''}${fm.weight} ${fm.size * scale}px "${state.font}", "Pretendard", ${fm.fallback}`;
     const maxLineW = state.vertical ? (tw - (state.showStamp ? 210 * scale : 0)) : tw;
     const words = (state.msg || '').split(' ');
     let line = '';
-    let curY = ty + 30 * scale;
+    let curY = ty + (fm.size * 0.95) * scale;
     for (const word of words) {
       const test = line ? line + ' ' + word : word;
       if (c.measureText(test).width > maxLineW && line) {
         c.fillText(line, tx, curY);
         line = word;
-        curY += 50 * scale;
+        curY += fm.lineH * scale;
       } else {
         line = test;
       }
@@ -475,7 +485,8 @@
     btn.classList.add('active');
     render();
     if (document.fonts && document.fonts.load) {
-      document.fonts.load(`500 32px "${state.font}"`).then(() => render()).catch(() => {});
+      const spec = state.font === 'Bodoni Moda' ? `italic 500 36px "${state.font}"` : `400 40px "${state.font}"`;
+      document.fonts.load(spec).then(() => render()).catch(() => {});
     }
   });
   document.getElementById('msgInput').addEventListener('input', (e) => { state.msg = e.target.value; render(); });
