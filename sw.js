@@ -1,4 +1,4 @@
-const CACHE_NAME = 'photo-editor-v6';
+const CACHE_NAME = 'photo-editor-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -22,6 +22,15 @@ self.addEventListener('fetch', (e) => {
   try { url = new URL(e.request.url); } catch (_) { return; }
   // Never intercept cross-origin requests (e.g. Google Fonts)
   if (url.origin !== self.location.origin) return;
+
+  // Avoid iOS Safari standalone PWA launch hangs on navigate when online
+  if (e.request.mode === 'navigate') {
+    if (typeof navigator !== 'undefined' && navigator.onLine) return;
+    e.respondWith(
+      caches.match('./index.html').then((hit) => hit || fetch(e.request))
+    );
+    return;
+  }
 
   // Network-first when online; safe offline fallback in airplane mode
   e.respondWith(
