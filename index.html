@@ -724,7 +724,7 @@
       </div>
     </section>
   </main>
-  <footer style="text-align:center;font-size:11px;color:var(--text-muted);padding:10px 0 6px;opacity:0.75;letter-spacing:0.02em;">사진 보정 스튜디오 · v1.0.2 · 2026-12-25</footer>
+  <footer style="text-align:center;font-size:11px;color:var(--text-muted);padding:10px 0 6px;opacity:0.75;letter-spacing:0.02em;">사진 보정 스튜디오 · v1.0.3 · 2026-12-25</footer>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -1943,19 +1943,8 @@
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((r) => {
-        if (r.scope && !r.scope.includes('/fourcut') && !r.scope.includes('/postcard')) {
-          r.unregister().catch(() => {});
-        }
-      });
-    }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
   });
-}
-if ('caches' in window) {
-  caches.keys().then((keys) => {
-    keys.filter((k) => k.startsWith('photo-editor-')).forEach((k) => caches.delete(k));
-  }).catch(() => {});
 }
 </script>
 </body>
