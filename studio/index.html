@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>사진 보정 스튜디오</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="사진 보정">
+<meta name="theme-color" content="#ffdbe8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #faf7f9;
+    --surface: #ffffff;
+    --surface-2: #f3edf2;
+    --border: rgba(45, 32, 48, 0.1);
+    --text: #251d29;
+    --text-muted: #7a6c80;
+    --accent: #e57ca3;
+    --accent-soft: rgba(229, 124, 163, 0.14);
+    --accent-text: #ffffff;
+    --canvas-bg: #efe9ef;
+    --shadow: 0 8px 24px rgba(45, 32, 48, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151218;
+      --surface: #201b24;
+      --surface-2: #2b2430;
+      --border: rgba(255, 240, 250, 0.1);
+      --text: #f6eef5;
+      --text-muted: #a99bb0;
+      --accent: #f08cb1;
+      --accent-soft: rgba(240, 140, 177, 0.16);
+      --accent-text: #1b1218;
+      --canvas-bg: #0e0b10;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    max-width: 960px;
+    margin: 0 auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: transparent;
+  }
+
+  /* Main layout */
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  @media (min-width: 760px) {
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      align-items: start;
+    }
+  }
+
+  /* Preview Stage */
+  .stage-wrap {
+    position: relative;
+    background: var(--canvas-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 310px;
+    max-height: 52dvh;
+    padding: 14px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  @media (min-width: 760px) {
+    .stage-wrap {
+      border-radius: 20px;
+      min-height: 460px;
+      max-height: 70dvh;
+      border: 1px solid var(--border);
+    }
+  }
+
+  canvas#previewCanvas {
+    max-width: 100%;
+    max-height: calc(52dvh - 28px);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    display: none;
+    touch-action: manipulation;
+  }
+  @media (min-width: 760px) {
+    canvas#previewCanvas {
+      max-height: calc(70dvh - 28px);
+    }
+  }
+
+  .empty-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+    padding: 28px 20px;
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    width: 100%;
+    max-width: 340px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .empty-stage:active { transform: scale(0.98); }
+  .empty-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: var(--accent-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+  .empty-title {
+    font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 18px;
+  }
+  .empty-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .stage-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(20, 16, 24, 0.65);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .stage-badge.show { opacity: 1; }
+
+  .compare-pill {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    background: rgba(20, 16, 24, 0.65);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    display: none;
+    touch-action: none;
+  }
+
+  /* Controls Panel */
+  .controls {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    flex: 1;
+  }
+  @media (min-width: 760px) {
+    .controls {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+    }
+  }
+
+  /* Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  .panel { display: none; min-width: 0; }
+  .panel.active { display: flex; flex-direction: column; gap: 14px; }
+
+  /* Preset Strip */
+  .preset-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .preset-strip::-webkit-scrollbar { display: none; }
+  .preset-card {
+    flex: 0 0 auto;
+    width: 78px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .preset-swatch {
+    width: 68px;
+    height: 68px;
+    border-radius: 16px;
+    border: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .preset-card.active .preset-swatch {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .preset-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .preset-card.active .preset-name {
+    color: var(--accent);
+  }
+
+  /* Sliders */
+  .slider-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .slider-val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--surface);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    cursor: pointer;
+  }
+
+  /* Transform & Recipes */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .tool-btn {
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tool-btn:active { transform: scale(0.97); }
+
+  .recipe-box {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .recipe-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .recipe-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .recipe-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-soft);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .recipe-chip button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+  .recipe-del {
+    opacity: 0.6;
+    font-size: 13px;
+    margin-left: 2px;
+  }
+
+  /* Date Stamp Controls */
+  .stamp-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stamp-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .pill-opt {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .pill-opt.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: transparent;
+  }
+  .dt-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(30, 24, 34, 0.9);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span style="font-size:20px;">✨</span>
+      <span class="brand-title">사진 보정 스튜디오</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="pickBtn" type="button">사진 선택</button>
+      <button class="btn" id="resetBtn" type="button" disabled>초기화</button>
+      <button class="btn btn-primary" id="saveBtn" type="button" disabled>저장</button>
+    </div>
+  </header>
+
+  <input type="file" id="fileInput" accept="image/*" hidden>
+
+  <main class="workspace">
+    <section class="stage-wrap" id="stageWrap">
+      <div class="empty-stage" id="emptyStage">
+        <div class="empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+          </svg>
+        </div>
+        <div class="empty-title">보정할 사진을 골라주세요</div>
+        <div class="empty-sub">앨범에서 사진을 불러오거나<br>지금 바로 찍어서 보정할 수 있어요</div>
+      </div>
+
+      <canvas id="previewCanvas"></canvas>
+      <div class="stage-badge" id="stageBadge">원본</div>
+      <button class="compare-pill" id="compareBtn" type="button">꾹 눌러 원본 비교</button>
+    </section>
+
+    <section class="controls">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="presets" type="button">필터</button>
+        <button class="tab" data-tab="adjust" type="button">세부 보정</button>
+        <button class="tab" data-tab="stamp" type="button">날짜·시간</button>
+        <button class="tab" data-tab="tools" type="button">자르기·회전</button>
+      </div>
+
+      <div class="panel active" id="panel-presets">
+        <div class="preset-strip" id="presetStrip"></div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>필터 강도</span>
+            <span class="slider-val" id="val-intensity">100%</span>
+          </div>
+          <input type="range" id="slider-intensity" min="0" max="100" value="100">
+        </div>
+      </div>
+
+      <div class="panel" id="panel-adjust">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+          <button class="btn" id="autoAdjustBtn" type="button" style="padding:6px 12px;font-size:12px;">✨ 자동 보정</button>
+        </div>
+        <div class="slider-list">
+          <div class="slider-row">
+            <div class="slider-head"><span>노출</span><span class="slider-val" id="val-exposure">0</span></div>
+            <input type="range" id="slider-exposure" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>밝기</span><span class="slider-val" id="val-brightness">0</span></div>
+            <input type="range" id="slider-brightness" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>하이라이트</span><span class="slider-val" id="val-highlights">0</span></div>
+            <input type="range" id="slider-highlights" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>그림자</span><span class="slider-val" id="val-shadows">0</span></div>
+            <input type="range" id="slider-shadows" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>대비</span><span class="slider-val" id="val-contrast">0</span></div>
+            <input type="range" id="slider-contrast" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>블랙 포인트</span><span class="slider-val" id="val-blackpoint">0</span></div>
+            <input type="range" id="slider-blackpoint" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>채도</span><span class="slider-val" id="val-saturation">0</span></div>
+            <input type="range" id="slider-saturation" min="-100" max="100" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>생동감</span><span class="slider-val" id="val-vibrance">0</span></div>
+            <input type="range" id="slider-vibrance" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>색온도 (따뜻함)</span><span class="slider-val" id="val-warmth">0</span></div>
+            <input type="range" id="slider-warmth" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>색조 (틴트)</span><span class="slider-val" id="val-tint">0</span></div>
+            <input type="range" id="slider-tint" min="-50" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>선명도</span><span class="slider-val" id="val-sharpness">0</span></div>
+            <input type="range" id="slider-sharpness" min="0" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>페이드 (부드러운 느낌)</span><span class="slider-val" id="val-fade">0</span></div>
+            <input type="range" id="slider-fade" min="0" max="50" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>비네팅</span><span class="slider-val" id="val-vignette">0</span></div>
+            <input type="range" id="slider-vignette" min="0" max="80" value="0">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>빛 번짐 (글로우)</span><span class="slider-val" id="val-glow">0</span></div>
+            <input type="range" id="slider-glow" min="0" max="50" value="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-stamp">
+        <div class="stamp-group">
+          <div class="stamp-label">스탬프 스타일</div>
+          <div class="pill-row" id="stampStyleRow">
+            <button class="pill-opt active" data-style="none" type="button">없음</button>
+            <button class="pill-opt" data-style="lockscreen" type="button">🕰️ 상단 큰 시계</button>
+            <button class="pill-opt" data-style="polaroid-date" type="button">🤍 하단 감성 날짜</button>
+            <button class="pill-opt" data-style="film-orange" type="button">🎞️ 필름 오렌지</button>
+            <button class="pill-opt" data-style="digi-white" type="button">📷 디카 화이트</button>
+            <button class="pill-opt" data-style="pastel-pink" type="button">🌸 파스텔 핑크</button>
+            <button class="pill-opt" data-style="minimal-pill" type="button">🖤 미니멀 배지</button>
+          </div>
+        </div>
+        <div class="stamp-group">
+          <div class="stamp-label">폴라로이드 프레임</div>
+          <div class="pill-row" id="frameRow">
+            <button class="pill-opt active" data-frame="none" type="button">프레임 없음</button>
+            <button class="pill-opt" data-frame="polaroid" type="button">🖼️ 폴라로이드 흰 테두리</button>
+          </div>
+        </div>
+        <div class="stamp-group">
+          <div class="stamp-label">글씨체</div>
+          <div class="pill-row" id="stampFontRow">
+            <button class="pill-opt active" data-font="auto" type="button">기본</button>
+            <button class="pill-opt" data-font="jua" type="button" style="font-family:'Jua',sans-serif;">몽글몽글</button>
+            <button class="pill-opt" data-font="gaegu" type="button" style="font-family:'Gaegu',sans-serif;">손글씨</button>
+            <button class="pill-opt" data-font="brush" type="button" style="font-family:'Nanum Brush Script',serif;">궁서·붓글씨</button>
+            <button class="pill-opt" data-font="hahmlet" type="button" style="font-family:'Hahmlet',serif;">감성 명조</button>
+            <button class="pill-opt" data-font="bodoni" type="button" style="font-family:'Bodoni Moda','Hahmlet',serif;">클래식 세리프</button>
+          </div>
+        </div>
+        <div class="stamp-group">
+          <div class="stamp-label">표시 내용</div>
+          <div class="pill-row" id="stampFormatRow">
+            <button class="pill-opt active" data-fmt="datetime" type="button">날짜 + 시간</button>
+            <button class="pill-opt" data-fmt="date" type="button">날짜만</button>
+            <button class="pill-opt" data-fmt="time" type="button">시간만</button>
+          </div>
+        </div>
+        <div class="stamp-group">
+          <div class="stamp-label">날짜 · 시간 설정</div>
+          <input type="datetime-local" id="stampDateInput" class="dt-input">
+        </div>
+        <div class="stamp-group">
+          <div class="stamp-label">위치 (코너 스탬프용)</div>
+          <div class="pill-row" id="stampPosRow">
+            <button class="pill-opt active" data-pos="br" type="button">오른쪽 아래</button>
+            <button class="pill-opt" data-pos="bl" type="button">왼쪽 아래</button>
+            <button class="pill-opt" data-pos="tr" type="button">오른쪽 위</button>
+            <button class="pill-opt" data-pos="tl" type="button">왼쪽 위</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-tools">
+        <div class="stamp-group">
+          <div class="stamp-label">비율 자르기</div>
+          <div class="pill-row" id="cropRatioRow">
+            <button class="pill-opt active" data-ratio="original" type="button">원본</button>
+            <button class="pill-opt" data-ratio="1:1" type="button">1:1</button>
+            <button class="pill-opt" data-ratio="4:5" type="button">4:5</button>
+            <button class="pill-opt" data-ratio="3:4" type="button">3:4</button>
+            <button class="pill-opt" data-ratio="16:9" type="button">16:9</button>
+            <button class="pill-opt" data-ratio="9:16" type="button">9:16</button>
+          </div>
+        </div>
+        <div class="slider-row" style="margin-bottom:12px;">
+          <div class="slider-head"><span>기울기 보정</span><span class="slider-val" id="val-straighten">0°</span></div>
+          <input type="range" id="slider-straighten" min="-45" max="45" value="0">
+        </div>
+        <div class="tool-grid" style="grid-template-columns:repeat(3,1fr);">
+          <button class="tool-btn" id="rotateBtn" type="button">↻ 90°</button>
+          <button class="tool-btn" id="flipBtn" type="button">⇄ 좌우</button>
+          <button class="tool-btn" id="flipYBtn" type="button">⇅ 상하</button>
+        </div>
+        <div class="recipe-box">
+          <div class="recipe-head">
+            <span>내 보정 레시피</span>
+            <button class="btn" id="saveRecipeBtn" type="button" style="padding:5px 10px;font-size:12px;">+ 현재 값 저장</button>
+          </div>
+          <div class="recipe-list" id="recipeList">
+            <span style="font-size:12px;color:var(--text-muted);" id="recipeEmpty">마음에 드는 색감을 저장해 두면 다음 사진에도 바로 쓸 수 있어요.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer style="text-align:center;font-size:11px;color:var(--text-muted);padding:10px 0 6px;opacity:0.75;letter-spacing:0.02em;">사진 보정 스튜디오 · v1.0.4 · 2026-12-25</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const PRESETS = [
+    { id: 'original', name: '원본', emoji: '📷', bg: 'linear-gradient(135deg,#e2dce4,#cfc6d3)', values: { brightness: 0, contrast: 0, saturation: 0, warmth: 0, fade: 0, vignette: 0 }, tint: null },
+    { id: 'clarendon', name: 'Clarendon', emoji: '💎', bg: 'linear-gradient(135deg,#9ad8f5,#d8ecff)', values: { brightness: 6, contrast: 18, saturation: 20, warmth: -12, fade: 0, vignette: 8 }, tint: [110, 195, 240, 0.08] },
+    { id: 'juno', name: 'Juno', emoji: '☀️', bg: 'linear-gradient(135deg,#ffd59e,#ff9ebb)', values: { brightness: 8, contrast: 14, saturation: 24, warmth: 16, fade: 0, vignette: 6 }, tint: [255, 195, 140, 0.07] },
+    { id: 'lark', name: 'Lark', emoji: '🕊️', bg: 'linear-gradient(135deg,#dff5ec,#e9f1ff)', values: { brightness: 14, contrast: -4, saturation: -8, warmth: -6, fade: 12, vignette: 0 }, tint: [220, 245, 235, 0.08] },
+    { id: 'gingham', name: 'Gingham', emoji: '🤍', bg: 'linear-gradient(135deg,#f4e4f7,#f9efe3)', values: { brightness: 10, contrast: -10, saturation: -16, warmth: 6, fade: 24, vignette: 10 }, tint: [245, 225, 245, 0.14] },
+    { id: 'valencia', name: 'Valencia', emoji: '🍯', bg: 'linear-gradient(135deg,#ffe2ad,#f6b8c4)', values: { brightness: 6, contrast: 6, saturation: 8, warmth: 22, fade: 16, vignette: 14 }, tint: [255, 210, 145, 0.11] },
+    { id: 'lofi', name: 'Lo-Fi', emoji: '📼', bg: 'linear-gradient(135deg,#4f5d75,#ef8354)', values: { brightness: -2, contrast: 28, saturation: 26, warmth: 4, fade: 0, vignette: 26 }, tint: null },
+    { id: 'pastel-sky', name: '파스텔 스카이', emoji: '☁️', bg: 'linear-gradient(135deg,#cfe9ff,#f7d8ea)', values: { brightness: 8, contrast: -8, saturation: 10, warmth: -10, fade: 18, vignette: 0 }, tint: [215, 225, 255, 0.08] },
+    { id: 'pink-sunset', name: '핑크 노을', emoji: '🌸', bg: 'linear-gradient(135deg,#ffd0df,#ffdfba)', values: { brightness: 6, contrast: 4, saturation: 18, warmth: 20, fade: 10, vignette: 12 }, tint: [255, 175, 200, 0.09] },
+    { id: 'film', name: '필름 감성', emoji: '🎞️', bg: 'linear-gradient(135deg,#e8d5b7,#b89f8d)', values: { brightness: 2, contrast: 12, saturation: -10, warmth: 14, fade: 22, vignette: 24 }, tint: [235, 210, 170, 0.09] },
+    { id: 'twilight', name: '매직 아워', emoji: '🌙', bg: 'linear-gradient(135deg,#8ea8ff,#eab8e4)', values: { brightness: -4, contrast: 14, saturation: 16, warmth: -18, fade: 8, vignette: 22 }, tint: [155, 145, 235, 0.1] },
+    { id: 'soft-glow', name: '소프트 글로우', emoji: '🎄', bg: 'linear-gradient(135deg,#f3d9b1,#d98a7c)', values: { brightness: 4, contrast: -6, saturation: 8, warmth: 16, fade: 20, vignette: 16 }, tint: [255, 215, 175, 0.12] },
+    { id: 'pocari-sky', name: '청량 스카이', emoji: '🩵', bg: 'linear-gradient(135deg,#8fd3ff,#d7f5e9)', values: { brightness: 10, contrast: 8, saturation: 18, warmth: -6, fade: 8, vignette: 6 }, tint: [155, 220, 255, 0.1] },
+    { id: 'strawberry-milk', name: '스트로베리 밀크', emoji: '🍓', bg: 'linear-gradient(135deg,#ffd6e5,#fff0f6)', values: { brightness: 10, shadows: 14, contrast: -6, saturation: 12, warmth: 8, tint: 16, fade: 18, glow: 14 }, tint: [255, 190, 215, 0.12] },
+    { id: 'peach-blossom', name: '복숭아빛', emoji: '🍑', bg: 'linear-gradient(135deg,#ffcdb2,#ffb4a2)', values: { brightness: 8, shadows: 10, highlights: -8, contrast: 4, vibrance: 18, warmth: 16, tint: 10, fade: 10, glow: 12 }, tint: [255, 195, 170, 0.11] },
+    { id: 'soda-pop', name: '소다 팝', emoji: '🫧', bg: 'linear-gradient(135deg,#a8edea,#fed6e3)', values: { exposure: 4, brightness: 6, shadows: 12, contrast: 10, vibrance: 24, warmth: -14, tint: -6, sharpness: 12 }, tint: [165, 235, 245, 0.09] },
+    { id: 'lavender-dream', name: '라벤더 드림', emoji: '💜', bg: 'linear-gradient(135deg,#d8c2ff,#f7d6e0)', values: { brightness: 4, shadows: 12, contrast: -4, saturation: 10, warmth: -14, tint: 20, fade: 14, glow: 18 }, tint: [205, 175, 255, 0.12] },
+    { id: 'starry-glow', name: '윤슬 글로우', emoji: '✨', bg: 'linear-gradient(135deg,#232544,#8f7ab8)', values: { contrast: 18, blackpoint: 10, vibrance: 16, warmth: -6, tint: 6, vignette: 24, glow: 28 }, tint: [195, 185, 245, 0.08] },
+    { id: 'kodak-400', name: '코닥 400', emoji: '🎞️', bg: 'linear-gradient(135deg,#f2d399,#c98e63)', values: { exposure: 4, shadows: 16, contrast: 10, saturation: -4, vibrance: 14, warmth: 18, fade: 18, vignette: 14 }, tint: [245, 215, 165, 0.1] },
+    { id: 'matcha-latte', name: '말차 라떼', emoji: '🌿', bg: 'linear-gradient(135deg,#cde0c9,#e8efe5)', values: { brightness: 6, shadows: 12, contrast: -4, saturation: -14, warmth: 4, tint: -16, fade: 20 }, tint: [185, 220, 185, 0.1] },
+    { id: 'cinema-dark', name: '시네마 다크', emoji: '🌆', bg: 'linear-gradient(135deg,#1e2a3a,#e07a5f)', values: { exposure: -6, shadows: -6, contrast: 22, blackpoint: 14, vibrance: 18, warmth: -12, sharpness: 14, vignette: 32, glow: 14 }, tint: [110, 155, 200, 0.1] },
+    { id: 'ghost-mono', name: '흑백 잔상', emoji: '👻', bg: 'linear-gradient(135deg,#9ea0a4,#45464a)', values: { brightness: 10, contrast: -12, saturation: -100, warmth: 0, fade: 34, vignette: 18 }, tint: [205, 205, 210, 0.08], effect: 'ghost-echo' },
+    { id: 'rainy-glass', name: '빗창 블루', emoji: '🌧️', bg: 'linear-gradient(135deg,#141d33,#4d618f)', values: { exposure: -10, shadows: 6, contrast: 6, saturation: -72, warmth: -28, tint: 10, vignette: 34, glow: 24 }, tint: [85, 115, 185, 0.24], effect: 'rain-glass' },
+    { id: 'cross-star', name: '크로스 별빛', emoji: '✨', bg: 'linear-gradient(135deg,#4f1920,#d9b45b)', values: { contrast: 10, vibrance: 14, warmth: 8, vignette: 18, glow: 16 }, tint: [255, 225, 175, 0.06], effect: 'cross-star' },
+    { id: 'mono', name: '흑백 무드', emoji: '🖤', bg: 'linear-gradient(135deg,#555,#1f1f1f)', values: { brightness: 4, contrast: 20, saturation: -100, warmth: 0, fade: 10, vignette: 18 }, tint: null }
+  ];
+
+  const KEYS = [
+    'exposure', 'brightness', 'highlights', 'shadows',
+    'contrast', 'blackpoint', 'saturation', 'vibrance',
+    'warmth', 'tint', 'sharpness', 'fade', 'vignette', 'glow'
+  ];
+  const state = {
+    img: null,
+    activePreset: 'original',
+    intensity: 100,
+    exposure: 0,
+    brightness: 0,
+    highlights: 0,
+    shadows: 0,
+    contrast: 0,
+    blackpoint: 0,
+    saturation: 0,
+    vibrance: 0,
+    warmth: 0,
+    tint: 0,
+    sharpness: 0,
+    fade: 0,
+    vignette: 0,
+    glow: 0,
+    rotate: 0,
+    straighten: 0,
+    cropRatio: 'original',
+    flipX: false,
+    flipY: false,
+    showingOriginal: false,
+    stampStyle: 'none',
+    stampFormat: 'datetime',
+    stampPos: 'br',
+    stampDate: '',
+    stampFont: 'auto',
+    frameStyle: 'none'
+  };
+
+  const fileInput = document.getElementById('fileInput');
+  const pickBtn = document.getElementById('pickBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const saveBtn = document.getElementById('saveBtn');
+  const emptyStage = document.getElementById('emptyStage');
+  const canvas = document.getElementById('previewCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const stageBadge = document.getElementById('stageBadge');
+  const compareBtn = document.getElementById('compareBtn');
+  const presetStrip = document.getElementById('presetStrip');
+  const toastEl = document.getElementById('toast');
+
+  const workCanvas = document.createElement('canvas');
+  const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2000);
+  }
+
+  // Build preset buttons
+  PRESETS.forEach(p => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-card' + (p.id === state.activePreset ? ' active' : '');
+    btn.dataset.preset = p.id;
+    btn.innerHTML = `<div class="preset-swatch" style="background:${p.bg}">${p.emoji}</div><span class="preset-name">${p.name}</span>`;
+    btn.addEventListener('click', () => applyPreset(p.id));
+    presetStrip.appendChild(btn);
+  });
+
+  function applyPreset(id) {
+    const preset = PRESETS.find(p => p.id === id);
+    if (!preset) return;
+    state.activePreset = id;
+    state.intensity = 100;
+    document.getElementById('slider-intensity').value = 100;
+    document.getElementById('val-intensity').textContent = '100%';
+    KEYS.forEach(k => {
+      state[k] = preset.values[k] || 0;
+      const sl = document.getElementById('slider-' + k);
+      sl.value = state[k];
+      document.getElementById('val-' + k).textContent = state[k];
+    });
+    document.querySelectorAll('.preset-card').forEach(el => {
+      el.classList.toggle('active', el.dataset.preset === id);
+    });
+    render();
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Sliders
+  document.getElementById('slider-intensity').addEventListener('input', (e) => {
+    state.intensity = Number(e.target.value);
+    document.getElementById('val-intensity').textContent = state.intensity + '%';
+    const preset = PRESETS.find(p => p.id === state.activePreset);
+    if (preset) {
+      const f = state.intensity / 100;
+      KEYS.forEach(k => {
+        state[k] = Math.round((preset.values[k] || 0) * f);
+        document.getElementById('slider-' + k).value = state[k];
+        document.getElementById('val-' + k).textContent = state[k];
+      });
+    }
+    render();
+  });
+
+  KEYS.forEach(k => {
+    const sl = document.getElementById('slider-' + k);
+    sl.addEventListener('input', (e) => {
+      state[k] = Number(e.target.value);
+      document.getElementById('val-' + k).textContent = state[k];
+      render();
+    });
+  });
+
+  // File loading
+  pickBtn.addEventListener('click', () => fileInput.click());
+  emptyStage.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      state.img = img;
+      state.rotate = 0;
+      state.straighten = 0;
+      state.cropRatio = 'original';
+      state.flipX = false;
+      state.flipY = false;
+      document.getElementById('slider-straighten').value = 0;
+      document.getElementById('val-straighten').textContent = '0°';
+      document.querySelectorAll('#cropRatioRow .pill-opt').forEach(b => b.classList.toggle('active', b.dataset.ratio === 'original'));
+      emptyStage.style.display = 'none';
+      canvas.style.display = 'block';
+      compareBtn.style.display = 'inline-block';
+      resetBtn.disabled = false;
+      saveBtn.disabled = false;
+      prepareWorkCanvas();
+      render();
+    };
+    img.src = url;
+    fileInput.value = '';
+  });
+
+  function getOrientedSize(img, maxDim) {
+    const swapped = state.rotate % 180 !== 0;
+    let bw = swapped ? img.height : img.width;
+    let bh = swapped ? img.width : img.height;
+    let w = bw;
+    let h = bh;
+    if (state.cropRatio && state.cropRatio !== 'original') {
+      const [rw, rh] = state.cropRatio.split(':').map(Number);
+      const targetAspect = rw / rh;
+      const baseAspect = bw / bh;
+      if (baseAspect > targetAspect) {
+        h = bh;
+        w = Math.round(bh * targetAspect);
+      } else {
+        w = bw;
+        h = Math.round(bw / targetAspect);
+      }
+    }
+    if (maxDim && Math.max(w, h) > maxDim) {
+      const ratio = maxDim / Math.max(w, h);
+      w = Math.round(w * ratio);
+      h = Math.round(h * ratio);
+    }
+    return { w, h };
+  }
+
+  function drawOriented(targetCtx, img, w, h) {
+    const swapped = state.rotate % 180 !== 0;
+    const imgAspect = swapped ? (img.height / img.width) : (img.width / img.height);
+    const outAspect = w / h;
+    let dw, dh;
+    if (imgAspect > outAspect) {
+      dh = h;
+      dw = h * imgAspect;
+    } else {
+      dw = w;
+      dh = w / imgAspect;
+    }
+    targetCtx.save();
+    targetCtx.translate(w / 2, h / 2);
+    const rad = (state.straighten * Math.PI) / 180;
+    if (state.straighten !== 0) {
+      const absCos = Math.abs(Math.cos(rad));
+      const absSin = Math.abs(Math.sin(rad));
+      const scaleW = (w * absCos + h * absSin) / dw;
+      const scaleH = (w * absSin + h * absCos) / dh;
+      const fillScale = Math.max(1, scaleW, scaleH);
+      targetCtx.scale(fillScale, fillScale);
+    }
+    targetCtx.rotate(((state.rotate + state.straighten) * Math.PI) / 180);
+    targetCtx.scale(state.flipX ? -1 : 1, state.flipY ? -1 : 1);
+    const drawW = swapped ? dh : dw;
+    const drawH = swapped ? dw : dh;
+    targetCtx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    targetCtx.restore();
+  }
+
+  function prepareWorkCanvas() {
+    if (!state.img) return;
+    const { w, h } = getOrientedSize(state.img, 960);
+    workCanvas.width = w;
+    workCanvas.height = h;
+    canvas.width = w;
+    canvas.height = h;
+    drawOriented(workCtx, state.img, w, h);
+  }
+
+  function applyEditsToCanvas(targetCtx, sourceCanvas, w, h) {
+    targetCtx.drawImage(sourceCanvas, 0, 0, w, h);
+    if (state.showingOriginal) return;
+
+    const imgData = targetCtx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+
+    const expFactor = Math.pow(2, state.exposure / 50);
+    const bright = state.brightness * 2.2;
+    const hiAmt = state.highlights * 1.6;
+    const shadowAmt = state.shadows * 1.6;
+    const contrastFactor = Math.pow((100 + state.contrast) / 100, 2);
+    const bpAmt = state.blackpoint * 1.2;
+    const satFactor = 1 + state.saturation / 100;
+    const vibAmt = state.vibrance / 100;
+    const warmR = state.warmth * 0.9;
+    const warmB = -state.warmth * 0.9;
+    const tintG = -state.tint * 0.8;
+    const fadeLift = state.fade * 1.1;
+
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i] * expFactor + bright + warmR;
+      let g = d[i + 1] * expFactor + bright + tintG;
+      let b = d[i + 2] * expFactor + bright + warmB;
+
+      // Highlights & Shadows
+      if (hiAmt !== 0 || shadowAmt !== 0 || bpAmt !== 0) {
+        const lumN = Math.min(1, Math.max(0, (0.299 * r + 0.587 * g + 0.114 * b) / 255));
+        let shift = 0;
+        if (shadowAmt !== 0) shift += shadowAmt * Math.pow(1 - lumN, 2.1);
+        if (hiAmt !== 0) shift += hiAmt * Math.pow(lumN, 2.0);
+        if (bpAmt !== 0) shift -= bpAmt * Math.pow(1 - lumN, 3.6);
+        r += shift;
+        g += shift;
+        b += shift;
+      }
+
+      // Contrast
+      r = (r - 128) * contrastFactor + 128;
+      g = (g - 128) * contrastFactor + 128;
+      b = (b - 128) * contrastFactor + 128;
+
+      // Saturation + Vibrance
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      let effSat = satFactor;
+      if (vibAmt !== 0) {
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const curSat = maxC > 0 ? (maxC - minC) / Math.max(255, maxC) : 0;
+        effSat += vibAmt * (1 - curSat);
+      }
+      r = lum + (r - lum) * effSat;
+      g = lum + (g - lum) * effSat;
+      b = lum + (b - lum) * effSat;
+
+      // Fade (lift shadows)
+      if (fadeLift > 0) {
+        r = r + fadeLift * (1 - Math.min(255, Math.max(0, r)) / 255) * 0.85;
+        g = g + fadeLift * (1 - Math.min(255, Math.max(0, g)) / 255) * 0.85;
+        b = b + fadeLift * (1 - Math.min(255, Math.max(0, b)) / 255) * 0.92;
+      }
+
+      d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+      d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+      d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    }
+    targetCtx.putImageData(imgData, 0, 0);
+
+    // Sharpness (3x3 unsharp pass)
+    if (state.sharpness > 0) {
+      const sharp = state.sharpness / 35;
+      const srcData = targetCtx.getImageData(0, 0, w, h);
+      const sd = srcData.data;
+      const outData = targetCtx.createImageData(w, h);
+      const od = outData.data;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
+            od[idx] = sd[idx]; od[idx+1] = sd[idx+1]; od[idx+2] = sd[idx+2]; od[idx+3] = sd[idx+3];
+            continue;
+          }
+          const up = idx - w * 4, dn = idx + w * 4, lf = idx - 4, rt = idx + 4;
+          for (let c = 0; c < 3; c++) {
+            const blur = (sd[up+c] + sd[dn+c] + sd[lf+c] + sd[rt+c]) * 0.25;
+            const v = sd[idx+c] + (sd[idx+c] - blur) * sharp;
+            od[idx+c] = v < 0 ? 0 : v > 255 ? 255 : v;
+          }
+          od[idx+3] = sd[idx+3];
+        }
+      }
+      targetCtx.putImageData(outData, 0, 0);
+    }
+
+    // Starry Highlight Glow
+    if (state.glow > 0) {
+      const gCanvas = document.createElement('canvas');
+      gCanvas.width = Math.max(1, Math.round(w / 2));
+      gCanvas.height = Math.max(1, Math.round(h / 2));
+      const gCtx = gCanvas.getContext('2d');
+      gCtx.drawImage(targetCtx.canvas, 0, 0, gCanvas.width, gCanvas.height);
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'screen';
+      targetCtx.globalAlpha = (state.glow / 50) * 0.55;
+      targetCtx.filter = `blur(${Math.max(4, Math.round(w * 0.015))}px)`;
+      targetCtx.drawImage(gCanvas, 0, 0, w, h);
+      targetCtx.restore();
+    }
+
+    // Subtle filter color tint (scaled by filter intensity)
+    const activeP = PRESETS.find(p => p.id === state.activePreset);
+    if (activeP && activeP.tint && state.intensity > 0) {
+      const [tr, tg, tb, ta] = activeP.tint;
+      const alpha = ta * (state.intensity / 100);
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'soft-light';
+      targetCtx.fillStyle = `rgba(${tr},${tg},${tb},${Math.min(0.4, alpha * 2.2)})`;
+      targetCtx.fillRect(0, 0, w, h);
+      targetCtx.restore();
+    }
+
+    // Special preset effects (double-exposure ghost echo / rainy blue glass window)
+    if (activeP && activeP.effect && state.intensity > 0) {
+      const strength = state.intensity / 100;
+      if (activeP.effect === 'ghost-echo') {
+        const snap = document.createElement('canvas');
+        snap.width = w; snap.height = h;
+        snap.getContext('2d').drawImage(targetCtx.canvas, 0, 0);
+
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.filter = `blur(${Math.max(1, w * 0.0018).toFixed(1)}px)`;
+
+        // Primary shifted left echo (stronger, dreamy prism double exposure)
+        targetCtx.globalAlpha = 0.34 * strength;
+        targetCtx.drawImage(snap, -w * 0.12, -h * 0.025, w * 1.03, h * 1.03);
+
+        // Secondary shifted right echo (softer)
+        targetCtx.globalAlpha = 0.22 * strength;
+        targetCtx.drawImage(snap, w * 0.15, h * 0.02, w * 1.02, h * 1.02);
+
+        // Very faint lifted matte haze for nostalgic film softness
+        targetCtx.filter = 'none';
+        targetCtx.globalAlpha = 0.08 * strength;
+        targetCtx.fillStyle = '#dcdce0';
+        targetCtx.fillRect(0, 0, w, h);
+        targetCtx.restore();
+      } else if (activeP.effect === 'rain-glass') {
+        // Save sharp(er) base for refraction inside droplets & streaks
+        const sharpSnap = document.createElement('canvas');
+        sharpSnap.width = w; sharpSnap.height = h;
+        sharpSnap.getContext('2d').drawImage(targetCtx.canvas, 0, 0);
+
+        // 1. Soft dreamy blur behind foggy rainy windowpane
+        const bCanvas = document.createElement('canvas');
+        bCanvas.width = Math.max(1, Math.round(w * 0.45));
+        bCanvas.height = Math.max(1, Math.round(h * 0.45));
+        const bCtx = bCanvas.getContext('2d');
+        bCtx.drawImage(sharpSnap, 0, 0, bCanvas.width, bCanvas.height);
+
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.globalAlpha = 0.56 * strength;
+        targetCtx.filter = `blur(${Math.max(3, Math.round(w * 0.01))}px)`;
+        targetCtx.drawImage(bCanvas, 0, 0, w, h);
+        targetCtx.restore();
+
+        // 2. Subtle deep midnight-blue atmospheric haze (keep photo highlights glowing)
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.fillStyle = `rgba(12, 20, 44, ${(0.18 * strength).toFixed(3)})`;
+        targetCtx.fillRect(0, 0, w, h);
+        targetCtx.restore();
+
+        // 3. Draw organic glass refraction layer (offscreen then softly composited)
+        const rCanvas = document.createElement('canvas');
+        rCanvas.width = w; rCanvas.height = h;
+        const rCtx = rCanvas.getContext('2d');
+
+        let seed = 20261222;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+
+        // Uneven organic rain streaks with soft edges & subtle refractive glints
+        const streakCount = 11;
+        const streakPaths = [];
+        for (let i = 0; i < streakCount; i++) {
+          const sx = (0.06 + rand() * 0.88) * w;
+          const sy = rand() * h * 0.35;
+          const endY = sy + (0.35 + rand() * 0.65) * h;
+          const lw = Math.max(0.7, (0.0009 + rand() * 0.0018) * w);
+          const pts = [];
+          let cx = sx;
+          let cy = sy;
+          while (cy < endY) {
+            pts.push([cx, cy]);
+            cy += Math.max(10, h * (0.02 + rand() * 0.025));
+            cx += (rand() - 0.5) * w * 0.007;
+          }
+          pts.push([cx, Math.min(endY, cy)]);
+          streakPaths.push(pts);
+
+          // Soft dark groove along trail
+          rCtx.beginPath();
+          pts.forEach((p, idx) => idx === 0 ? rCtx.moveTo(p[0], p[1]) : rCtx.lineTo(p[0], p[1]));
+          rCtx.strokeStyle = `rgba(6, 10, 24, ${(0.18 * strength).toFixed(3)})`;
+          rCtx.lineWidth = lw * 2.8;
+          rCtx.lineCap = 'round';
+          rCtx.stroke();
+
+          // Intermittent soft wet glint along trail (not a solid uniform line)
+          for (let j = 0; j < pts.length - 1; j++) {
+            if (rand() < 0.35) continue;
+            const segA = (0.05 + rand() * 0.14) * strength;
+            rCtx.beginPath();
+            rCtx.moveTo(pts[j][0] - lw * 0.3, pts[j][1]);
+            rCtx.lineTo(pts[j + 1][0] - lw * 0.3, pts[j + 1][1]);
+            rCtx.strokeStyle = `rgba(195, 212, 248, ${segA.toFixed(3)})`;
+            rCtx.lineWidth = lw * (0.7 + rand() * 0.7);
+            rCtx.stroke();
+          }
+        }
+
+        // Helper for organic soft droplet (clinging water bead, low-contrast & varied)
+        const drawSoftDrop = (dx, dy, r, ry, alphaBoost) => {
+          const a = (0.06 + rand() * 0.14) * alphaBoost * strength;
+          // Soft dark bottom shadow / refraction
+          const sGrad = rCtx.createRadialGradient(dx, dy + ry * 0.18, r * 0.1, dx, dy + ry * 0.1, ry * 1.15);
+          sGrad.addColorStop(0, `rgba(6, 10, 24, ${(a * 0.9).toFixed(3)})`);
+          sGrad.addColorStop(1, 'rgba(6, 10, 24, 0)');
+          rCtx.fillStyle = sGrad;
+          rCtx.beginPath();
+          rCtx.ellipse(dx, dy + ry * 0.1, r * 1.15, ry * 1.15, 0, 0, Math.PI * 2);
+          rCtx.fill();
+
+          // Soft curved top/side wet highlight (using soft-light/screen feel)
+          const hGrad = rCtx.createRadialGradient(dx - r * 0.25, dy - ry * 0.22, 0, dx, dy, Math.max(r, ry));
+          hGrad.addColorStop(0, `rgba(215, 228, 255, ${(a * 1.15).toFixed(3)})`);
+          hGrad.addColorStop(0.55, `rgba(165, 188, 235, ${(a * 0.35).toFixed(3)})`);
+          hGrad.addColorStop(1, 'rgba(165, 188, 235, 0)');
+          rCtx.fillStyle = hGrad;
+          rCtx.beginPath();
+          rCtx.ellipse(dx, dy, r, ry, 0, 0, Math.PI * 2);
+          rCtx.fill();
+        };
+
+        // Clustered droplets hugging the rain streaks (feels real & irregular)
+        streakPaths.forEach((pts) => {
+          pts.forEach((p) => {
+            const count = 1 + Math.floor(rand() * 3);
+            for (let k = 0; k < count; k++) {
+              const ox = (rand() - 0.5) * w * 0.045;
+              const oy = (rand() - 0.5) * h * 0.02;
+              const r = Math.max(0.7, (0.001 + Math.pow(rand(), 2.4) * 0.0038) * w);
+              drawSoftDrop(p[0] + ox, p[1] + oy, r, r * (1.1 + rand() * 0.45), 1.15);
+            }
+          });
+        });
+
+        // Scattered micro condensation beads (very soft, mostly outer areas)
+        for (let i = 0; i < 220; i++) {
+          const dx = rand() * w;
+          const dy = rand() * h;
+          const distFromCenter = Math.hypot((dx - w * 0.5) / (w * 0.5), (dy - h * 0.5) / (h * 0.5));
+          if (rand() > 0.32 + distFromCenter * 0.55) continue;
+          const r = Math.max(0.6, (0.0008 + Math.pow(rand(), 2.8) * 0.0032) * w);
+          drawSoftDrop(dx, dy, r, r * (1.05 + rand() * 0.4), 0.78 + distFromCenter * 0.28);
+        }
+
+        // Slightly blur the glass rain layer itself so it melts organically into the photo
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.filter = `blur(${Math.max(0.5, w * 0.0008).toFixed(2)}px)`;
+        targetCtx.drawImage(rCanvas, 0, 0);
+        targetCtx.restore();
+
+        // Add subtle underlying photo light refraction through the streaks (brighter clear spots)
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'soft-light';
+        targetCtx.globalAlpha = 0.26 * strength;
+        targetCtx.drawImage(rCanvas, 0, 0);
+        targetCtx.restore();
+      } else if (activeP.effect === 'cross-star') {
+        // Real optical diagonal 4-point cross-filter flare extracted from actual bright lights
+        const scale = Math.min(1, 520 / Math.max(w, h));
+        const sw = Math.max(16, Math.round(w * scale));
+        const sh = Math.max(16, Math.round(h * scale));
+
+        const hiCanvas = document.createElement('canvas');
+        hiCanvas.width = sw; hiCanvas.height = sh;
+        const hiCtx = hiCanvas.getContext('2d');
+        hiCtx.drawImage(targetCtx.canvas, 0, 0, sw, sh);
+
+        const imgData = hiCtx.getImageData(0, 0, sw, sh);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          if (lum < 195) {
+            d[i] = d[i + 1] = d[i + 2] = 0;
+          } else {
+            const k = Math.pow((lum - 195) / 60, 1.35);
+            d[i] = Math.min(255, d[i] * k * 1.1);
+            d[i + 1] = Math.min(255, d[i + 1] * k * 1.05);
+            d[i + 2] = Math.min(255, d[i + 2] * k * 0.92);
+          }
+        }
+        hiCtx.putImageData(imgData, 0, 0);
+
+        // Directional diagonal streak convolution (+45 and -45 degrees)
+        const flareCanvas = document.createElement('canvas');
+        flareCanvas.width = sw; flareCanvas.height = sh;
+        const fCtx = flareCanvas.getContext('2d');
+        fCtx.globalCompositeOperation = 'lighter';
+
+        const maxLen = Math.max(14, Math.round(Math.max(sw, sh) * 0.085));
+        const steps = 16;
+        const dirs = [[1, 1], [-1, -1], [1, -1], [-1, 1]];
+        dirs.forEach(([dx, dy]) => {
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const dist = t * maxLen;
+            fCtx.globalAlpha = Math.pow(1 - t, 1.75) * 0.18 * strength;
+            fCtx.drawImage(hiCanvas, dx * dist, dy * dist);
+          }
+        });
+
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'screen';
+        targetCtx.globalAlpha = Math.min(1, 0.92 * strength);
+        targetCtx.drawImage(flareCanvas, 0, 0, w, h);
+        targetCtx.restore();
+      }
+    }
+
+    // Vignette
+    if (state.vignette > 0) {
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxR = Math.hypot(cx, cy);
+      const grad = targetCtx.createRadialGradient(cx, cy, maxR * 0.35, cx, cy, maxR);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, `rgba(12,8,16,${(state.vignette / 100) * 0.85})`);
+      targetCtx.fillStyle = grad;
+      targetCtx.fillRect(0, 0, w, h);
+    }
+
+    // Date & Time Stamp (skip here when Polaroid frame is active; drawn on white margin instead)
+    if (state.stampStyle !== 'none' && state.frameStyle !== 'polaroid') {
+      drawDateStamp(targetCtx, w, h);
+    }
+  }
+
+  function getParsedDate() {
+    const d = state.stampDate ? new Date(state.stampDate) : new Date();
+    return !isNaN(d.getTime()) ? d : new Date();
+  }
+
+  function formatStampText() {
+    const valid = getParsedDate();
+    const yyyy = valid.getFullYear();
+    const yy = String(yyyy).slice(-2);
+    const mm = String(valid.getMonth() + 1).padStart(2, '0');
+    const dd = String(valid.getDate()).padStart(2, '0');
+    const hh = String(valid.getHours()).padStart(2, '0');
+    const mi = String(valid.getMinutes()).padStart(2, '0');
+
+    if (state.stampStyle === 'film-orange') {
+      if (state.stampFormat === 'date') return `'${yy} ${mm} ${dd}`;
+      if (state.stampFormat === 'time') return `${hh}:${mi}`;
+      return `'${yy} ${mm} ${dd}  ${hh}:${mi}`;
+    }
+    if (state.stampFormat === 'date') return `${yyyy}.${mm}.${dd}`;
+    if (state.stampFormat === 'time') return `${hh}:${mi}`;
+    return `${yyyy}.${mm}.${dd}  ${hh}:${mi}`;
+  }
+
+  function resolveStampFont(defaultFont, baseSize, weight) {
+    const f = state.stampFont;
+    if (f === 'jua') return `${weight} ${baseSize}px "Jua", "Pretendard", sans-serif`;
+    if (f === 'gaegu') return `${weight} ${Math.round(baseSize * 1.14)}px "Gaegu", "Pretendard", sans-serif`;
+    if (f === 'brush') return `${weight} ${Math.round(baseSize * 1.32)}px "Nanum Brush Script", "Hahmlet", serif`;
+    if (f === 'hahmlet') return `${weight} ${baseSize}px "Hahmlet", "Pretendard", serif`;
+    if (f === 'bodoni') return `${Math.min(weight, 500)} ${Math.round(baseSize * 1.06)}px "Bodoni Moda", "Hahmlet", serif`;
+    return defaultFont;
+  }
+
+  function drawDateStamp(targetCtx, w, h) {
+    const valid = getParsedDate();
+    const minSide = Math.min(w, h);
+    targetCtx.save();
+
+    if (state.stampStyle === 'lockscreen') {
+      const yyyy = valid.getFullYear();
+      const m = valid.getMonth() + 1;
+      const d = valid.getDate();
+      const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+      const wd = weekdays[valid.getDay()];
+      const h24 = valid.getHours();
+      const ampm = h24 < 12 ? '오전' : '오후';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      const mi = String(valid.getMinutes()).padStart(2, '0');
+
+      const dateStr = `${yyyy}년 ${m}월 ${d}일 ${wd}`;
+      const timeStr = `${ampm} ${h12}:${mi}`;
+
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'top';
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      targetCtx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+      targetCtx.shadowBlur = Math.max(6, minSide * 0.02);
+      targetCtx.shadowOffsetY = 2;
+
+      const dateSize = Math.max(13, Math.round(minSide * 0.042));
+      const timeSize = Math.max(30, Math.round(minSide * 0.13));
+      const topY = Math.round(h * 0.09);
+
+      if (state.stampFormat !== 'time') {
+        targetCtx.font = resolveStampFont(`600 ${dateSize}px "Pretendard", -apple-system, sans-serif`, dateSize, 600);
+        targetCtx.fillText(dateStr, w / 2, topY);
+      }
+      if (state.stampFormat !== 'date') {
+        targetCtx.font = resolveStampFont(`700 ${timeSize}px "Pretendard", -apple-system, sans-serif`, timeSize, 700);
+        const timeY = state.stampFormat === 'time' ? topY : topY + dateSize * 1.45;
+        targetCtx.fillText(timeStr, w / 2, timeY);
+      }
+      targetCtx.restore();
+      return;
+    }
+
+    if (state.stampStyle === 'polaroid-date') {
+      const yyyy = String(valid.getFullYear()).split('').join(' ');
+      const mm = String(valid.getMonth() + 1).padStart(2, '0').split('').join(' ');
+      const dd = String(valid.getDate()).padStart(2, '0').split('').join(' ');
+      const h24 = valid.getHours();
+      const ampm = h24 < 12 ? '오 전' : '오 후';
+      const h12 = String(h24 % 12 === 0 ? 12 : h24 % 12).split('').join(' ');
+      const mi = String(valid.getMinutes()).padStart(2, '0').split('').join(' ');
+
+      const dateStr = `${yyyy} / ${mm} / ${dd}`;
+      const timeStr = `${ampm}  ${h12} : ${mi}`;
+
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'bottom';
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      targetCtx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      targetCtx.shadowBlur = Math.max(4, minSide * 0.014);
+
+      const dateSize = Math.max(14, Math.round(minSide * 0.044));
+      const timeSize = Math.max(10, Math.round(minSide * 0.025));
+      const bottomY = h - Math.max(16, Math.round(h * 0.06));
+
+      if (state.stampFormat !== 'date') {
+        targetCtx.font = resolveStampFont(`500 ${timeSize}px "Hahmlet", "Pretendard", serif`, timeSize, 500);
+        targetCtx.fillText(timeStr, w / 2, bottomY);
+      }
+      if (state.stampFormat !== 'time') {
+        targetCtx.font = resolveStampFont(`600 ${dateSize}px "Hahmlet", "Pretendard", serif`, dateSize, 600);
+        const dateY = state.stampFormat === 'date' ? bottomY : bottomY - timeSize * 1.75;
+        targetCtx.fillText(dateStr, w / 2, dateY);
+      }
+      targetCtx.restore();
+      return;
+    }
+
+    const text = formatStampText();
+    const fontSize = Math.max(14, Math.round(minSide * 0.038));
+    const padX = Math.max(14, Math.round(w * 0.04));
+    const padY = Math.max(14, Math.round(h * 0.04));
+
+    let font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+    if (state.stampStyle === 'film-orange') {
+      font = `700 ${fontSize}px "DSEG7 Classic", "JetBrains Mono", monospace`;
+    } else if (state.stampStyle === 'pastel-pink') {
+      font = `600 ${fontSize}px "Jua", "Pretendard", sans-serif`;
+    }
+    targetCtx.font = resolveStampFont(font, fontSize, 600);
+    targetCtx.textBaseline = 'middle';
+
+    const metrics = targetCtx.measureText(text);
+    const tw = metrics.width;
+    const isRight = state.stampPos.endsWith('r');
+    const isBottom = state.stampPos.startsWith('b');
+    const x = isRight ? w - padX - tw : padX;
+    const y = isBottom ? h - padY - fontSize * 0.5 : padY + fontSize * 0.5;
+
+    if (state.stampStyle === 'film-orange') {
+      targetCtx.shadowColor = 'rgba(255, 92, 0, 0.85)';
+      targetCtx.shadowBlur = Math.max(4, fontSize * 0.25);
+      targetCtx.fillStyle = '#ff8c2b';
+      targetCtx.fillText(text, x, y);
+    } else if (state.stampStyle === 'digi-white') {
+      targetCtx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      targetCtx.shadowBlur = Math.max(3, fontSize * 0.16);
+      targetCtx.shadowOffsetY = 1;
+      targetCtx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      targetCtx.fillText(text, x, y);
+    } else if (state.stampStyle === 'pastel-pink') {
+      targetCtx.shadowColor = 'rgba(130, 60, 95, 0.45)';
+      targetCtx.shadowBlur = Math.max(4, fontSize * 0.18);
+      targetCtx.fillStyle = '#ffd6e8';
+      targetCtx.fillText(text, x, y);
+    } else if (state.stampStyle === 'minimal-pill') {
+      const boxPadX = fontSize * 0.55;
+      const boxPadY = fontSize * 0.35;
+      const bx = isRight ? w - padX - tw - boxPadX * 2 : padX;
+      const by = isBottom ? h - padY - fontSize - boxPadY : padY;
+      const bw = tw + boxPadX * 2;
+      const bh = fontSize + boxPadY * 2;
+      const r = bh / 2;
+      targetCtx.fillStyle = 'rgba(18, 15, 22, 0.62)';
+      targetCtx.beginPath();
+      targetCtx.moveTo(bx + r, by);
+      targetCtx.arcTo(bx + bw, by, bx + bw, by + bh, r);
+      targetCtx.arcTo(bx + bw, by + bh, bx, by + bh, r);
+      targetCtx.arcTo(bx, by + bh, bx, by, r);
+      targetCtx.arcTo(bx, by, bx + bw, by, r);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillText(text, bx + boxPadX, by + bh / 2);
+    }
+    targetCtx.restore();
+  }
+
+  function drawPolaroidMarginStamp(targetCtx, cardX, marginY, cardW, botPad, photoW) {
+    const valid = getParsedDate();
+    const centerX = cardX + cardW / 2;
+    const centerY = marginY + botPad / 2;
+    targetCtx.save();
+    targetCtx.textAlign = 'center';
+    targetCtx.textBaseline = 'middle';
+
+    let ink = '#332b36';
+    if (state.stampStyle === 'film-orange') ink = '#e06d1b';
+    else if (state.stampStyle === 'pastel-pink') ink = '#d1628c';
+
+    if (state.stampStyle === 'lockscreen') {
+      const yyyy = valid.getFullYear();
+      const m = valid.getMonth() + 1;
+      const d = valid.getDate();
+      const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+      const wd = weekdays[valid.getDay()];
+      const h24 = valid.getHours();
+      const ampm = h24 < 12 ? '오전' : '오후';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      const mi = String(valid.getMinutes()).padStart(2, '0');
+      const dateStr = `${yyyy}년 ${m}월 ${d}일 ${wd}`;
+      const timeStr = `${ampm} ${h12}:${mi}`;
+      const dateSize = Math.max(12, Math.round(photoW * 0.036));
+      const timeSize = Math.max(20, Math.round(photoW * 0.068));
+
+      targetCtx.fillStyle = ink;
+      if (state.stampFormat === 'date') {
+        targetCtx.font = resolveStampFont(`600 ${dateSize}px "Pretendard", -apple-system, sans-serif`, dateSize, 600);
+        targetCtx.fillText(dateStr, centerX, centerY);
+      } else if (state.stampFormat === 'time') {
+        targetCtx.font = resolveStampFont(`700 ${timeSize}px "Pretendard", -apple-system, sans-serif`, timeSize, 700);
+        targetCtx.fillText(timeStr, centerX, centerY);
+      } else {
+        targetCtx.font = resolveStampFont(`600 ${dateSize}px "Pretendard", -apple-system, sans-serif`, dateSize, 600);
+        targetCtx.fillText(dateStr, centerX, centerY - timeSize * 0.55);
+        targetCtx.font = resolveStampFont(`700 ${timeSize}px "Pretendard", -apple-system, sans-serif`, timeSize, 700);
+        targetCtx.fillText(timeStr, centerX, centerY + dateSize * 0.65);
+      }
+      targetCtx.restore();
+      return;
+    }
+
+    if (state.stampStyle === 'polaroid-date') {
+      const yyyy = String(valid.getFullYear()).split('').join(' ');
+      const mm = String(valid.getMonth() + 1).padStart(2, '0').split('').join(' ');
+      const dd = String(valid.getDate()).padStart(2, '0').split('').join(' ');
+      const h24 = valid.getHours();
+      const ampm = h24 < 12 ? '오 전' : '오 후';
+      const h12 = String(h24 % 12 === 0 ? 12 : h24 % 12).split('').join(' ');
+      const mi = String(valid.getMinutes()).padStart(2, '0').split('').join(' ');
+      const dateStr = `${yyyy} / ${mm} / ${dd}`;
+      const timeStr = `${ampm}  ${h12} : ${mi}`;
+      const dateSize = Math.max(13, Math.round(photoW * 0.042));
+      const timeSize = Math.max(10, Math.round(photoW * 0.025));
+
+      targetCtx.fillStyle = ink;
+      if (state.stampFormat === 'date') {
+        targetCtx.font = resolveStampFont(`600 ${dateSize}px "Hahmlet", "Pretendard", serif`, dateSize, 600);
+        targetCtx.fillText(dateStr, centerX, centerY);
+      } else if (state.stampFormat === 'time') {
+        targetCtx.font = resolveStampFont(`500 ${timeSize}px "Hahmlet", "Pretendard", serif`, timeSize, 500);
+        targetCtx.fillText(timeStr, centerX, centerY);
+      } else {
+        targetCtx.font = resolveStampFont(`600 ${dateSize}px "Hahmlet", "Pretendard", serif`, dateSize, 600);
+        targetCtx.fillText(dateStr, centerX, centerY - timeSize * 0.65);
+        targetCtx.font = resolveStampFont(`500 ${timeSize}px "Hahmlet", "Pretendard", serif`, timeSize, 500);
+        targetCtx.fillText(timeStr, centerX, centerY + dateSize * 0.65);
+      }
+      targetCtx.restore();
+      return;
+    }
+
+    const text = formatStampText();
+    const fontSize = Math.max(13, Math.round(photoW * 0.04));
+    let defFont = `600 ${fontSize}px "JetBrains Mono", monospace`;
+    if (state.stampStyle === 'film-orange') {
+      defFont = `700 ${fontSize}px "DSEG7 Classic", "JetBrains Mono", monospace`;
+    } else if (state.stampStyle === 'pastel-pink') {
+      defFont = `600 ${fontSize}px "Jua", "Pretendard", sans-serif`;
+    }
+    targetCtx.font = resolveStampFont(defFont, fontSize, 600);
+
+    if (state.stampStyle === 'minimal-pill') {
+      const tw = targetCtx.measureText(text).width;
+      const boxPadX = fontSize * 0.65;
+      const boxPadY = fontSize * 0.38;
+      const bw = tw + boxPadX * 2;
+      const bh = fontSize + boxPadY * 2;
+      const bx = centerX - bw / 2;
+      const by = centerY - bh / 2;
+      const r = bh / 2;
+      targetCtx.fillStyle = '#251d29';
+      targetCtx.beginPath();
+      targetCtx.moveTo(bx + r, by);
+      targetCtx.arcTo(bx + bw, by, bx + bw, by + bh, r);
+      targetCtx.arcTo(bx + bw, by + bh, bx, by + bh, r);
+      targetCtx.arcTo(bx, by + bh, bx, by, r);
+      targetCtx.arcTo(bx, by, bx + bw, by, r);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillText(text, centerX, centerY);
+    } else {
+      targetCtx.fillStyle = ink;
+      targetCtx.fillText(text, centerX, centerY);
+    }
+    targetCtx.restore();
+  }
+
+  function renderWithFrame(targetCanvas, targetCtx, srcCanvas, w, h) {
+    if (state.frameStyle === 'polaroid' && !state.showingOriginal) {
+      const sidePad = Math.round(w * 0.08);
+      const topPad = Math.round(w * 0.08);
+      const botPad = Math.round(w * 0.24);
+      const outerPad = Math.round(w * 0.1);
+      const cardW = w + sidePad * 2;
+      const cardH = h + topPad + botPad;
+      const fullW = cardW + outerPad * 2;
+      const fullH = cardH + outerPad * 2;
+
+      targetCanvas.width = fullW;
+      targetCanvas.height = fullH;
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillRect(0, 0, fullW, fullH);
+
+      targetCtx.save();
+      targetCtx.shadowColor = 'rgba(0, 0, 0, 0.16)';
+      targetCtx.shadowBlur = Math.round(w * 0.06);
+      targetCtx.shadowOffsetY = Math.round(w * 0.025);
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillRect(outerPad, outerPad, cardW, cardH);
+      targetCtx.restore();
+
+      const inner = document.createElement('canvas');
+      inner.width = w;
+      inner.height = h;
+      applyEditsToCanvas(inner.getContext('2d'), srcCanvas, w, h);
+      targetCtx.drawImage(inner, outerPad + sidePad, outerPad + topPad);
+
+      if (state.stampStyle !== 'none') {
+        drawPolaroidMarginStamp(targetCtx, outerPad, outerPad + topPad + h, cardW, botPad, w);
+      }
+    } else {
+      targetCanvas.width = w;
+      targetCanvas.height = h;
+      applyEditsToCanvas(targetCtx, srcCanvas, w, h);
+    }
+  }
+
+  function render() {
+    if (!state.img) return;
+    renderWithFrame(canvas, ctx, workCanvas, workCanvas.width, workCanvas.height);
+  }
+
+  // Compare Original (hold on button or canvas)
+  function startOriginal() {
+    if (!state.img) return;
+    state.showingOriginal = true;
+    stageBadge.classList.add('show');
+    render();
+  }
+  function endOriginal() {
+    if (!state.img || !state.showingOriginal) return;
+    state.showingOriginal = false;
+    stageBadge.classList.remove('show');
+    render();
+  }
+  [compareBtn, canvas].forEach(el => {
+    el.addEventListener('pointerdown', startOriginal);
+    el.addEventListener('pointerup', endOriginal);
+    el.addEventListener('pointerleave', endOriginal);
+    el.addEventListener('pointercancel', endOriginal);
+  });
+
+  // Rotate & Flip & Crop & Straighten & Auto & Reset
+  document.getElementById('autoAdjustBtn').addEventListener('click', () => {
+    if (!state.img) return;
+    const d = workCtx.getImageData(0, 0, workCanvas.width, workCanvas.height).data;
+    let sum = 0;
+    const step = 16;
+    let count = 0;
+    for (let i = 0; i < d.length; i += 4 * step) {
+      sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      count++;
+    }
+    const avg = sum / Math.max(1, count);
+    const exp = Math.round(Math.max(-18, Math.min(24, (124 - avg) * 0.26)));
+    const autoVals = {
+      exposure: exp,
+      brightness: 4,
+      highlights: -10,
+      shadows: avg < 110 ? 18 : 8,
+      contrast: 12,
+      vibrance: 14,
+      sharpness: 12
+    };
+    KEYS.forEach(k => {
+      state[k] = autoVals[k] || 0;
+      document.getElementById('slider-' + k).value = state[k];
+      document.getElementById('val-' + k).textContent = state[k];
+    });
+    render();
+    showToast('자동 보정을 적용했어요 ✨');
+  });
+
+  document.querySelectorAll('#cropRatioRow .pill-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.cropRatio = btn.dataset.ratio;
+      document.querySelectorAll('#cropRatioRow .pill-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      prepareWorkCanvas();
+      render();
+    });
+  });
+
+  document.getElementById('slider-straighten').addEventListener('input', (e) => {
+    state.straighten = Number(e.target.value);
+    document.getElementById('val-straighten').textContent = state.straighten + '°';
+    prepareWorkCanvas();
+    render();
+  });
+
+  document.getElementById('rotateBtn').addEventListener('click', () => {
+    if (!state.img) return;
+    state.rotate = (state.rotate + 90) % 360;
+    prepareWorkCanvas();
+    render();
+  });
+  document.getElementById('flipBtn').addEventListener('click', () => {
+    if (!state.img) return;
+    state.flipX = !state.flipX;
+    prepareWorkCanvas();
+    render();
+  });
+  document.getElementById('flipYBtn').addEventListener('click', () => {
+    if (!state.img) return;
+    state.flipY = !state.flipY;
+    prepareWorkCanvas();
+    render();
+  });
+  resetBtn.addEventListener('click', () => {
+    state.rotate = 0;
+    state.straighten = 0;
+    state.cropRatio = 'original';
+    state.flipX = false;
+    state.flipY = false;
+    state.stampStyle = 'none';
+    state.stampFont = 'auto';
+    state.frameStyle = 'none';
+    document.getElementById('slider-straighten').value = 0;
+    document.getElementById('val-straighten').textContent = '0°';
+    document.querySelectorAll('#cropRatioRow .pill-opt').forEach(b => {
+      b.classList.toggle('active', b.dataset.ratio === 'original');
+    });
+    document.querySelectorAll('#stampStyleRow .pill-opt').forEach(b => {
+      b.classList.toggle('active', b.dataset.style === 'none');
+    });
+    document.querySelectorAll('#stampFontRow .pill-opt').forEach(b => {
+      b.classList.toggle('active', b.dataset.font === 'auto');
+    });
+    document.querySelectorAll('#frameRow .pill-opt').forEach(b => {
+      b.classList.toggle('active', b.dataset.frame === 'none');
+    });
+    applyPreset('original');
+    prepareWorkCanvas();
+    render();
+    showToast('보정 값을 초기화했어요');
+  });
+
+  // Date & Time Stamp controls
+  const stampDateInput = document.getElementById('stampDateInput');
+  const nowLocal = new Date();
+  nowLocal.setMinutes(nowLocal.getMinutes() - nowLocal.getTimezoneOffset());
+  state.stampDate = nowLocal.toISOString().slice(0, 16);
+  stampDateInput.value = state.stampDate;
+
+  stampDateInput.addEventListener('input', (e) => {
+    state.stampDate = e.target.value;
+    render();
+  });
+
+  document.querySelectorAll('#stampStyleRow .pill-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.stampStyle = btn.dataset.style;
+      document.querySelectorAll('#stampStyleRow .pill-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  document.querySelectorAll('#stampFormatRow .pill-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.stampFormat = btn.dataset.fmt;
+      document.querySelectorAll('#stampFormatRow .pill-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  document.querySelectorAll('#stampPosRow .pill-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.stampPos = btn.dataset.pos;
+      document.querySelectorAll('#stampPosRow .pill-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  document.querySelectorAll('#frameRow .pill-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.frameStyle = btn.dataset.frame;
+      document.querySelectorAll('#frameRow .pill-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  document.querySelectorAll('#stampFontRow .pill-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.stampFont = btn.dataset.font;
+      document.querySelectorAll('#stampFontRow .pill-opt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+  });
+
+  // Save full-res
+  saveBtn.addEventListener('click', () => {
+    if (!state.img) return;
+    const { w, h } = getOrientedSize(state.img, 1800);
+    const out = document.createElement('canvas');
+    const outCtx = out.getContext('2d');
+    const src = document.createElement('canvas');
+    src.width = w;
+    src.height = h;
+    drawOriented(src.getContext('2d'), state.img, w, h);
+    const prevOrig = state.showingOriginal;
+    state.showingOriginal = false;
+    renderWithFrame(out, outCtx, src, w, h);
+    state.showingOriginal = prevOrig;
+
+    out.toBlob(async (blob) => {
+      if (!blob) return;
+      const fileName = `photo-studio-${Date.now()}.jpg`;
+      const fallbackDownload = () => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('사진 저장 시트를 열었어요!');
+      };
+
+      try {
+        if (typeof File !== 'undefined' && navigator.share) {
+          const file = new File([blob], fileName, { type: 'image/jpeg' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: '사진 보정 스튜디오' });
+            showToast('‘이미지 저장’을 누르면 사진첩에 저장돼요!');
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      fallbackDownload();
+    }, 'image/jpeg', 0.94);
+  });
+
+  // Custom Recipes in localStorage (one key per recipe)
+  const RECIPE_PREFIX = 'recipe:';
+  const recipeList = document.getElementById('recipeList');
+  const recipeEmpty = document.getElementById('recipeEmpty');
+
+  function loadRecipes() {
+    recipeList.querySelectorAll('.recipe-chip').forEach(el => el.remove());
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(RECIPE_PREFIX)) keys.push(k);
+    }
+    keys.sort();
+    recipeEmpty.style.display = keys.length ? 'none' : 'inline';
+    keys.forEach(k => {
+      try {
+        const data = JSON.parse(localStorage.getItem(k));
+        const chip = document.createElement('div');
+        chip.className = 'recipe-chip';
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.textContent = data.name;
+        applyBtn.addEventListener('click', () => {
+          KEYS.forEach(fld => {
+            state[fld] = data.values[fld] || 0;
+            document.getElementById('slider-' + fld).value = state[fld];
+            document.getElementById('val-' + fld).textContent = state[fld];
+          });
+          document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+          render();
+          showToast(`'${data.name}' 레시피를 적용했어요`);
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'recipe-del';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => {
+          localStorage.removeItem(k);
+          loadRecipes();
+        });
+        chip.append(applyBtn, delBtn);
+        recipeList.appendChild(chip);
+      } catch (_) {}
+    });
+  }
+
+  document.getElementById('saveRecipeBtn').addEventListener('click', () => {
+    const count = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+      .filter(k => k && k.startsWith(RECIPE_PREFIX)).length;
+    const name = `레시피 ${count + 1}`;
+    const values = {};
+    KEYS.forEach(k => values[k] = state[k]);
+    localStorage.setItem(`${RECIPE_PREFIX}${Date.now()}`, JSON.stringify({ name, values }));
+    loadRecipes();
+    showToast(`'${name}'로 저장했어요!`);
+  });
+
+  loadRecipes();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
